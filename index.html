@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check NG - Vehicle Status</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (xlsx) Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- JSZip Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- FileSaver.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        /* Inter Font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Kanit', 'Inter', sans-serif;
+        }
+        /* Custom styles */
+        .tab-button.active {
+            border-color: #3b82f6; /* blue-500 */
+            color: #3b82f6;
+            background-color: #eff6ff; /* blue-50 */
+        }
+        .tab-button {
+            border-color: transparent;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* Modal */
+        .modal {
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal.flex {
+            display: flex;
+        }
+        /* Spinner */
+        .loader {
+            border-top-color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Image Preview Gallery (Modal) */
+        .image-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.75rem; /* gap-3 */
+        }
+        .image-preview-item {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 0.5rem; /* rounded-lg */
+            overflow: hidden;
+            border: 2px solid #e5e7eb; /* border-gray-200 */
+        }
+        .image-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .image-preview-remove {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 20px;
+            height: 20px;
+            background-color: #ef4444; /* bg-red-500 */
+            color: white;
+            border-radius: 9999px; /* rounded-full */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid white;
+            transition: background-color 0.2s;
+        }
+        .image-preview-remove:hover {
+            background-color: #dc2626; /* bg-red-600 */
+        }
+        
+        /* Sequence Card Image Gallery */
+        .sequence-image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); /* ปรับขนาดให้เล็กลง */
+            gap: 0.5rem; /* gap-2 */
+            margin-top: 0.5rem; /* mt-2 */
+        }
+        .sequence-image-item {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background-color: #f3f4f6; /* bg-gray-100 */
+            border-radius: 0.375rem; /* rounded-md */
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e5e7eb; /* border-gray-200 */
+        }
+        .sequence-image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .sequence-image-item .placeholder {
+            font-size: 0.625rem; /* text-xs */
+            color: #6b7280; /* text-gray-500 */
+            text-align: center;
+            padding: 2px; /* ลด padding */
+            line-height: 1.2;
+        }
+        .sequence-image-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            font-size: 0.75rem; /* text-xs */
+            padding: 2px 4px;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        /* ปุ่มลบการ์ด Sequence */
+        .sequence-card-delete {
+            position: absolute;
+            top: 0.5rem; /* 8px */
+            right: 0.5rem; /* 8px */
+            width: 1.75rem; /* 28px */
+            height: 1.75rem; /* 28px */
+            background-color: #f3f4f6; /* bg-gray-100 */
+            color: #9ca3af; /* text-gray-400 */
+            border-radius: 9999px; /* rounded-full */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem; /* 20px */
+            font-weight: bold;
+            line-height: 1;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sequence-card-delete:hover {
+            background-color: #fee2e2; /* bg-red-100 */
+            color: #ef4444; /* text-red-500 */
+        }
+        
+        /* Dashboard Summary Card Hover */
+        .summary-card {
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        
+        /* VIN List Modal */
+        #vin-list-content button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            transition: background-color 0.15s ease-in-out;
+        }
+        #vin-list-content button:hover {
+            background-color: #f3f4f6; /* bg-gray-100 */
+        }
+
+    </style>
+</head>
+<body class="h-full">
+
+    <div id="main-app" class="">
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center">
+                        <h1 class="text-2xl font-bold text-blue-600">Check NG</h1>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="bg-white shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex border-b border-gray-200 flex-wrap">
+                    <button class="tab-button active font-medium text-sm py-3 px-4 sm:px-6" data-tab="tab-content-check-ng">
+                        Check NG
+                    </button>
+                    <button class="tab-button font-medium text-sm py-3 px-4 sm:px-6" data-tab="tab-content-change-wheel">
+                        เปลี่ยนล้อ
+                    </button>
+                    <button class="tab-button font-medium text-sm py-3 px-4 sm:px-6" data-tab="tab-content-sequence">
+                        Sequence
+                    </button>
+                     <button class="tab-button font-medium text-sm py-3 px-4 sm:px-6" data-tab="tab-content-dashboard"> <!-- Dashboard Button -->
+                        Dashboard
+                    </button>
+                    <button class="tab-button font-medium text-sm py-3 px-4 sm:px-6" data-tab="tab-content-admin">
+                        แอดมิน
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <div id="tab-content-check-ng" class="tab-content active py-6">
+                <div class="max-w-2xl mx-auto">
+                    <label for="search-vin" class="block text-sm font-medium text-gray-700 mb-2">ค้นหาสถานะรถ</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="search" id="search-vin" class="flex-grow block w-full border-blue-500 border-2 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-3" placeholder="กรอกเลข Vin 5 ตัวท้าย หรือ Vin เต็ม">
+                        <button id="search-button-ng" class="bg-blue-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 transition duration-200 font-semibold">
+                            ค้นหา
+                        </button>
+                    </div>
+                </div>
+                <div id="results-container-ng" class="mt-8">
+                    <p class="text-center text-gray-500">กรุณากรอกเลข Vin เพื่อค้นหา</p>
+                </div>
+            </div>
+
+            <div id="tab-content-change-wheel" class="tab-content py-6">
+                 <div class="max-w-2xl mx-auto">
+                    <label for="search-vin-treatment" class="block text-sm font-medium text-gray-700 mb-2">ค้นหาสถานะรถ (Treatment)</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="search" id="search-vin-treatment" class="flex-grow block w-full border-blue-500 border-2 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-3" placeholder="กรอกเลข Vin 5 ตัวท้าย หรือ Vin เต็ม">
+                        <button id="search-button-treatment" class="bg-blue-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 transition duration-200 font-semibold">
+                            ค้นหา
+                        </button>
+                    </div>
+                </div>
+                <div id="results-container-treatment" class="mt-8">
+                    <p class="text-center text-gray-500">กำลังโหลดข้อมูล...</p> <!-- (อัปเดต) เริ่มต้นด้วย Loading -->
+                </div>
+            </div>
+
+            <div id="tab-content-sequence" class="tab-content py-6">
+                 <div class="mb-6 p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 flex-wrap">
+                        <div class="flex-shrink-0">
+                             <!-- Date Range Filter -->
+                            <label class="block text-sm font-medium text-gray-700 mb-2">คัดกรองตามช่วงวันที่ตรวจสอบ</label>
+                            <div class="flex flex-col sm:flex-row items-center gap-2">
+                                <input type="date" id="sequence-date-start" class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2">
+                                <span class="text-gray-500">ถึง</span>
+                                <input type="date" id="sequence-date-end" class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2">
+                                <button id="sequence-date-clear" class="text-sm text-gray-600 hover:text-blue-600 whitespace-nowrap">ล้าง</button>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 flex flex-col sm:flex-row gap-3 mt-4 md:mt-0">
+                             <button id="export-excel-button" class="w-full sm:w-auto bg-green-600 text-white px-5 py-2.5 rounded-lg shadow-md hover:bg-green-700 transition duration-200 font-semibold text-sm flex items-center justify-center gap-2">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H3a1 1 0 01-1-1V3zm2 1v12h12V4H4zm3 3h6v1H7V7zm0 2h6v1H7V9zm0 2h6v1H7v-1zm0 2h6v1H7v-1z"/></svg>
+                                 Export Excel
+                             </button>
+                              <button id="export-zip-button" class="w-full sm:w-auto bg-purple-600 text-white px-5 py-2.5 rounded-lg shadow-md hover:bg-purple-700 transition duration-200 font-semibold text-sm flex items-center justify-center gap-2">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg>
+                                 Export All (ZIP)
+                             </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h2 class="flex justify-between items-center text-xl font-semibold text-yellow-600 mb-4 pb-2 border-b-2 border-yellow-200">
+                            <span>รอตรวจสอบ (Waiting)</span>
+                            <span id="sequence-waiting-count" class="px-2.5 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-sm font-bold">0</span>
+                        </h2>
+                        <div id="sequence-waiting-col" class="space-y-4 max-h-[70vh] overflow-y-auto p-2 bg-yellow-50 rounded-lg">
+                            <p class="text-center text-gray-500 p-4">กำลังโหลดข้อมูล...</p> <!-- (อัปเดต) เริ่มต้นด้วย Loading -->
+                        </div>
+                    </div>
+                    <div>
+                        <h2 class="flex justify-between items-center text-xl font-semibold text-green-600 mb-4 pb-2 border-b-2 border-green-200">
+                            <span>ตรวจสอบแล้ว (Checked)</span>
+                            <span id="sequence-checked-count" class="px-2.5 py-0.5 bg-green-100 text-green-700 rounded-full text-sm font-bold">0</span>
+                        </h2>
+                        <div id="sequence-checked-col" class="space-y-4 max-h-[70vh] overflow-y-auto p-2 bg-green-50 rounded-lg">
+                             <p class="text-center text-gray-500 p-4">กำลังโหลดข้อมูล...</p> <!-- (อัปเดต) เริ่มต้นด้วย Loading -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- Dashboard Tab -->
+            <div id="tab-content-dashboard" class="tab-content py-6">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800">Dashboard</h2>
+                <div class="mb-6 p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <!-- Date Range Filter -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div class="flex-shrink-0">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">คัดกรองตามช่วงวันที่ตรวจสอบ</label>
+                            <div class="flex flex-col sm:flex-row items-center gap-2">
+                                <input type="date" id="dashboard-date-start" class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2">
+                                <span class="text-gray-500">ถึง</span>
+                                <input type="date" id="dashboard-date-end" class="block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2">
+                                <button id="dashboard-date-clear" class="text-sm text-gray-600 hover:text-blue-600 whitespace-nowrap">ล้าง</button>
+                            </div>
+                        </div>
+                        <p id="dashboard-filter-text" class="text-sm text-gray-500 text-right mt-2 sm:mt-0"></p> 
+                    </div>
+                    
+                    <!-- Wheel Count Summary (Clickable Cards) -->
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <h4 class="text-sm font-semibold text-gray-600 mb-3">สรุปยอดล้อที่ดำเนินการ (ตามวันที่กรอง):</h4>
+                        <div id="dashboard-summary-wheels" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center"> 
+                            <div class="p-3 bg-purple-50 border border-purple-200 rounded-lg summary-card" data-filter-type="vins">
+                                <span class="block text-xl font-bold text-purple-700" id="dashboard-count-vins">0</span>
+                                <span class="block text-xs font-medium text-purple-600">จำนวนรถ (Vins)</span>
+                            </div>
+                            <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg summary-card" data-filter-type="total">
+                                <span class="block text-xl font-bold text-blue-700" id="dashboard-count-total">0</span>
+                                <span class="block text-xs font-medium text-blue-600">ล้อทั้งหมด</span>
+                            </div>
+                            <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg summary-card" data-filter-type="fr">
+                                <span class="block text-xl font-bold text-gray-700" id="dashboard-count-fr">0</span>
+                                <span class="block text-xs font-medium text-gray-600">Front-Right (FR)</span>
+                            </div>
+                             <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg summary-card" data-filter-type="fl">
+                                <span class="block text-xl font-bold text-gray-700" id="dashboard-count-fl">0</span>
+                                <span class="block text-xs font-medium text-gray-600">Front-Left (FL)</span>
+                            </div>
+                             <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg summary-card" data-filter-type="rr">
+                                <span class="block text-xl font-bold text-gray-700" id="dashboard-count-rr">0</span>
+                                <span class="block text-xs font-medium text-gray-600">Rear-Right (RR)</span>
+                            </div>
+                             <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg summary-card" data-filter-type="rl">
+                                <span class="block text-xl font-bold text-gray-700" id="dashboard-count-rl">0</span>
+                                <span class="block text-xs font-medium text-gray-600">Rear-Left (RL)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Wheel Size Summary (Clickable Cards) -->
+                    <div class="mt-6 pt-4 border-t border-gray-200">
+                        <h4 class="text-sm font-semibold text-gray-600 mb-3">สรุปยอดตามขนาดล้อ (ตามวันที่กรอง):</h4>
+                        <div id="dashboard-summary-sizes" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"> 
+                            <div class="p-3 bg-teal-50 border border-teal-200 rounded-lg summary-card" data-filter-type="18">
+                                <span class="block text-xl font-bold text-teal-700" id="dashboard-count-18">0</span>
+                                <span class="block text-xs font-medium text-teal-600">ล้อ 18 นิ้ว</span>
+                            </div>
+                            <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-lg summary-card" data-filter-type="19">
+                                <span class="block text-xl font-bold text-indigo-700" id="dashboard-count-19">0</span>
+                                <span class="block text-xs font-medium text-indigo-600">ล้อ 19 นิ้ว</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+                 <!-- Add more dashboard elements here if needed -->
+            </div>
+
+
+            <div id="tab-content-admin" class="tab-content py-6">
+                <h2 class="text-2xl font-semibold mb-6 text-gray-800">Admin Panel</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-3 text-blue-600">อัปโหลดไฟล์ Check NG</h3>
+                        <p class="text-sm text-gray-600 mb-4">สำหรับหน้า Check NG (ข้อมูลจะถูกเขียนทับทั้งหมด)</p>
+                        <input type="file" id="excel-file-ng" accept=".xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        <button id="upload-button-ng" class="mt-4 w-full bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-200 font-semibold">
+                            อัปโหลดและประมวลผล (NG)
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-3 text-green-600">อัปโหลดไฟล์ Excel Treatment</h3>
+                        <p class="text-sm text-gray-600 mb-4">สำหรับหน้า เปลี่ยนล้อ (ข้อมูลจะถูกเขียนทับทั้งหมด)</p>
+                        <input type="file" id="excel-file-treatment" accept=".xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
+                        <button id="upload-button-treatment" class="mt-4 w-full bg-green-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-green-700 transition duration-200 font-semibold">
+                            อัปโหลดและประมวลผล (Treatment)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-700">ข้อมูล Check NG (สำหรับแก้ไข)</h3>
+                    <p id="admin-loading-text" class="text-center text-gray-500">กำลังโหลดข้อมูลจาก Firebase...</p>
+                    <div id="admin-table-container" class="overflow-x-auto hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vin</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock of Status</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Defect/NG</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status Repair</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Repair Date</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">pm</th>
+                                    <th scope="col" class="relative px-6 py-3">
+                                        <span class="sr-only">Edit</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="bg-white divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                    <div id="admin-pagination" class="hidden mt-4 flex items-center justify-between">
+                        <div class="flex-1 flex justify-between sm:hidden">
+                            <button id="prev-page-mobile" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"> Previous </button>
+                            <button id="next-page-mobile" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"> Next </button>
+                        </div>
+                        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm text-gray-700">
+                                    Page <span id="current-page" class="font-medium">1</span> of <span id="total-pages" class="font-medium">1</span>
+                                </p>
+                            </div>
+                            <div>
+                                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                                    <button id="first-page" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">First</button>
+                                    <button id="prev-page" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Prev</button>
+                                    <button id="next-page" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Next</button>
+                                    <button id="last-page" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Last</button>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="edit-modal" class="modal fixed z-10 inset-0 overflow-y-auto bg-gray-500 bg-opacity-75 items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl m-4 max-w-lg w-full p-6 space-y-4">
+            <h3 class="text-lg font-medium leading-6 text-gray-900">แก้ไขข้อมูล (Check NG)</h3>
+            <p id="edit-modal-vin" class="text-sm text-gray-600"></p>
+            <input type="hidden" id="edit-modal-key"> <input type="hidden" id="edit-modal-index">
+            <div class="space-y-3">
+                <input type="text" id="edit-No" placeholder="No" class="w-full rounded border-gray-300 p-2">
+                <input type="text" id="edit-StockofStatus" placeholder="Stock of Status" class="w-full rounded border-gray-300 p-2">
+                <input type="date" id="edit-Date" placeholder="Date" class="w-full rounded border-gray-300 p-2">
+                <input type="text" id="edit-Position" placeholder="Position" class="w-full rounded border-gray-300 p-2">
+                <input type="text" id="edit-DefectNG" placeholder="Defect/NG" class="w-full rounded border-gray-300 p-2">
+                <input type="text" id="edit-StatusRepair" placeholder="Status Repair" class="w-full rounded border-gray-300 p-2">
+                <input type="date" id="edit-RepairDate" placeholder="Repair Date" class="w-full rounded border-gray-300 p-2">
+                <input type="text" id="edit-pm" placeholder="pm" class="w-full rounded border-gray-300 p-2">
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button id="edit-modal-close" class="bg-white border border-gray-300 px-4 py-2 rounded-lg shadow-sm hover:bg-gray-50">ยกเลิก</button>
+                <button id="edit-modal-save" class="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-blue-700">บันทึก</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="wheel-edit-modal" class="modal fixed z-20 inset-0 overflow-y-auto bg-gray-500 bg-opacity-75 items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl m-4 max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-medium leading-6 text-gray-900">แก้ไขสถานะล้อ: <span id="wheel-edit-label" class="text-blue-600"></span></h3>
+                <button id="wheel-edit-modal-close" class="text-gray-400 hover:text-gray-600">&times;</button>
+            </div>
+            <p id="wheel-edit-modal-vin" class="text-sm text-gray-600"></p>
+            <input type="hidden" id="wheel-edit-modal-key"> <input type="hidden" id="wheel-edit-modal-vin-key">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <h4 class="font-semibold text-red-700">1. ก่อนเปลี่ยน</h4>
+                    <div>
+                        <label for="wheel-edit-status-before" class="block text-sm font-medium text-gray-700">สถานะ (ก่อน)</label>
+                        <select id="wheel-edit-status-before" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                            <option>NG</option> <option>OK</option> <option>Waiting</option> <option>Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="wheel-edit-images-before" class="block text-sm font-medium text-gray-700">รูปภาพ (ก่อน) (สูงสุด 6 รูป)</label>
+                        <input type="file" id="wheel-edit-images-before" multiple accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100">
+                    </div>
+                    <div id="wheel-edit-gallery-before" class="image-gallery-grid p-2 bg-white rounded-md border border-gray-200 min-h-[116px]"></div>
+                </div>
+                <div class="space-y-3 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <h4 class="font-semibold text-green-700">2. หลังเปลี่ยน</h4>
+                    <div>
+                        <label for="wheel-edit-status-after" class="block text-sm font-medium text-gray-700">สถานะ (หลัง)</label>
+                        <select id="wheel-edit-status-after" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                            <option>OK</option> <option>NG</option> <option>Waiting</option> <option>Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="wheel-edit-images-after" class="block text-sm font-medium text-gray-700">รูปภาพ (หลัง) (สูงสุด 6 รูป)</label>
+                        <input type="file" id="wheel-edit-images-after" multiple accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
+                    </div>
+                    <div id="wheel-edit-gallery-after" class="image-gallery-grid p-2 bg-white rounded-md border border-gray-200 min-h-[116px]"></div>
+                </div>
+            </div>
+            <div id="wheel-edit-loading" class="hidden text-center py-4">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto"></div>
+                <p class="text-sm text-gray-600 mt-2">กำลังอัปโหลดรูปภาพและบันทึกข้อมูล...</p>
+            </div>
+            <div class="flex justify-end space-x-2 pt-4 border-t border-gray-200">
+                <button id="wheel-edit-modal-cancel" class="bg-white border border-gray-300 px-4 py-2 rounded-lg shadow-sm hover:bg-gray-50">ยกเลิก</button>
+                <button id="wheel-edit-modal-save" class="bg-blue-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-blue-700">ยืนยันและส่งตรวจสอบ</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- VIN List Modal -->
+    <div id="vin-list-modal" class="modal fixed z-30 inset-0 overflow-y-auto bg-gray-500 bg-opacity-75 items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl m-4 max-w-md w-full max-h-[70vh]">
+            <div class="flex justify-between items-center p-4 border-b border-gray-200">
+                <h3 class="text-lg font-medium leading-6 text-gray-900" id="vin-list-title">รายการ VINs</h3>
+                <button id="vin-list-close" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <div id="vin-list-content" class="p-4 overflow-y-auto max-h-[calc(70vh-100px)] space-y-1">
+                <p class="text-center text-gray-500">ไม่มีข้อมูล VIN</p>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { getDatabase, ref, set, onValue, update, get, remove, off } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js"; // (อัปเดต) เพิ่ม off
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyAovnzXcNwFwCzZ-UUWpCdgQ5Fh8kN7kGU", authDomain: "trearment-702a0.firebaseapp.com",
+          databaseURL: "https://trearment-702a0-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "trearment-702a0",
+          storageBucket: "finalcheckpm.firebasestorage.app", messagingSenderId: "421442837887",
+          appId: "1:421442837887:web:65eb8c2dd0aeb5ef700e4a", measurementId: "G-345KW1790Y"
+        };
+        const app = initializeApp(firebaseConfig); const analytics = getAnalytics(app); const db = getDatabase(app); const storage = getStorage(app); 
+        const ngDbRef = ref(db, 'vehicles'); const treatmentDbRef = ref(db, 'treatments'); const sequenceDbRef = ref(db, 'sequence'); 
+        let ngData = {}; let treatmentData = {}; let sequenceData = {}; 
+        let currentUser = { username: 'Admin', role: 'Admin' }; let userRole = 'Admin'; 
+        let currentFilteredSequenceItems = []; 
+        let adminCurrentPage = 1; const ADMIN_ITEMS_PER_PAGE = 50; let adminFilteredKeys = [];
+        let newBeforeFiles = []; let newAfterFiles = []; let existingBeforeFiles = []; let existingAfterFiles = []; let pathsToDelete = []; 
+        let dashboardVinLists = {}; 
+        
+        // Flags for Lazy Loading
+        let ngDataLoaded = false;
+        let treatmentDataLoaded = false;
+        let sequenceDataLoaded = false;
+        let secondaryDataLoading = false; 
+        let treatmentListenerAttached = false; 
+        let sequenceListenerAttached = false; 
+
+
+        const mainApp = document.getElementById('main-app');
+        const tabButtons = document.querySelectorAll('.tab-button'); const tabContents = document.querySelectorAll('.tab-content');
+        const searchInputNG = document.getElementById('search-vin'); const searchButtonNG = document.getElementById('search-button-ng'); const resultsContainerNG = document.getElementById('results-container-ng');
+        const searchInputTreatment = document.getElementById('search-vin-treatment'); const searchButtonTreatment = document.getElementById('search-button-treatment'); const resultsContainerTreatment = document.getElementById('results-container-treatment');
+        const tabContentSequence = document.getElementById('tab-content-sequence'); const sequenceWaitingCol = document.getElementById('sequence-waiting-col'); const sequenceCheckedCol = document.getElementById('sequence-checked-col');
+        const sequenceDateStart = document.getElementById('sequence-date-start'); const sequenceDateEnd = document.getElementById('sequence-date-end'); const sequenceDateClear = document.getElementById('sequence-date-clear'); 
+        const exportExcelButton = document.getElementById('export-excel-button'); const exportZipButton = document.getElementById('export-zip-button'); 
+        const tabContentDashboard = document.getElementById('tab-content-dashboard'); 
+        const dashboardDateStart = document.getElementById('dashboard-date-start'); const dashboardDateEnd = document.getElementById('dashboard-date-end'); const dashboardDateClear = document.getElementById('dashboard-date-clear'); const dashboardFilterText = document.getElementById('dashboard-filter-text');
+        const dashboardSummaryWheels = document.getElementById('dashboard-summary-wheels'); const dashboardSummarySizes = document.getElementById('dashboard-summary-sizes');
+        const uploadButtonNG = document.getElementById('upload-button-ng'); const excelFileNG = document.getElementById('excel-file-ng');
+        const adminTableContainer = document.getElementById('admin-table-container'); const adminTableBody = document.getElementById('admin-table-body'); const adminLoadingText = document.getElementById('admin-loading-text');
+        const uploadButtonTreatment = document.getElementById('upload-button-treatment'); const excelFileTreatment = document.getElementById('excel-file-treatment');
+        const editModal = document.getElementById('edit-modal'); const editModalClose = document.getElementById('edit-modal-close'); const editModalSave = document.getElementById('edit-modal-save');
+        const editModalVin = document.getElementById('edit-modal-vin'); const editModalKey = document.getElementById('edit-modal-key'); const editModalIndex = document.getElementById('edit-modal-index');
+        const wheelEditModal = document.getElementById('wheel-edit-modal'); const wheelEditModalClose = document.getElementById('wheel-edit-modal-close'); const wheelEditModalCancel = document.getElementById('wheel-edit-modal-cancel');
+        const wheelEditModalSave = document.getElementById('wheel-edit-modal-save'); const wheelEditModalVin = document.getElementById('wheel-edit-modal-vin'); const wheelEditModalKey = document.getElementById('wheel-edit-modal-key');
+        const wheelEditModalVinKey = document.getElementById('wheel-edit-modal-vin-key'); const wheelEditLabel = document.getElementById('wheel-edit-label');
+        const wheelEditStatusBefore = document.getElementById('wheel-edit-status-before'); const wheelEditStatusAfter = document.getElementById('wheel-edit-status-after');
+        const wheelEditImagesBefore = document.getElementById('wheel-edit-images-before'); const wheelEditImagesAfter = document.getElementById('wheel-edit-images-after');
+        const wheelEditGalleryBefore = document.getElementById('wheel-edit-gallery-before'); const wheelEditGalleryAfter = document.getElementById('wheel-edit-gallery-after'); const wheelEditLoading = document.getElementById('wheel-edit-loading');
+        const paginationContainer = document.getElementById('admin-pagination'); const currentPageEl = document.getElementById('current-page'); const totalPagesEl = document.getElementById('total-pages');
+        const paginationButtons = [ document.getElementById('first-page'), document.getElementById('prev-page'), document.getElementById('next-page'), document.getElementById('last-page'), document.getElementById('prev-page-mobile'), document.getElementById('next-page-mobile') ];
+        const vinListModal = document.getElementById('vin-list-modal'); const vinListTitle = document.getElementById('vin-list-title'); const vinListContent = document.getElementById('vin-list-content'); const vinListClose = document.getElementById('vin-list-close');
+
+        const modelWheelSizeMap = { "BYD SEAL EXD RWD": 19, "BYD SEAL EXD AWD": 19, "BYD SEAL EXT RWD": 19, "BYD SEAL STD RWD": 18 };
+
+        function initializeAppUI() {
+            const today = new Date().toISOString().split('T')[0];
+            sequenceDateStart.value = today; sequenceDateEnd.value = today;
+            dashboardDateStart.value = today; dashboardDateEnd.value = today;
+            updateUiForRole(); 
+            // Load only NG data initially
+            attachNgDbListener(); 
+            sequenceDateStart.addEventListener('change', renderSequenceTab); sequenceDateEnd.addEventListener('change', renderSequenceTab); sequenceDateClear.addEventListener('click', () => { sequenceDateStart.value = ''; sequenceDateEnd.value = ''; renderSequenceTab(); });
+            dashboardDateStart.addEventListener('change', renderDashboardTab); dashboardDateEnd.addEventListener('change', renderDashboardTab); dashboardDateClear.addEventListener('click', () => { dashboardDateStart.value = ''; dashboardDateEnd.value = ''; renderDashboardTab(); }); 
+            exportExcelButton.addEventListener('click', exportSequenceToExcel); exportZipButton.addEventListener('click', exportSequenceToZip); 
+            dashboardSummaryWheels.addEventListener('click', handleDashboardCardClick); dashboardSummarySizes.addEventListener('click', handleDashboardCardClick);
+            vinListClose.addEventListener('click', () => vinListModal.style.display = 'none'); vinListModal.addEventListener('click', (e) => { if(e.target === vinListModal) vinListModal.style.display = 'none'; }); 
+            vinListContent.addEventListener('click', handleVinLinkClick);
+        }
+        
+        // Listener for NG data
+        function attachNgDbListener() {
+            onValue(ngDbRef, (snapshot) => { 
+                ngData = snapshot.val() || {}; 
+                ngDataLoaded = true; 
+                console.log("NG Data Loaded:", Object.keys(ngData).length, "items"); 
+                adminFilteredKeys = Object.keys(ngData); 
+                adminCurrentPage = 1; 
+                renderAdminTable(); 
+                handleNgSearch(false); 
+                // Start loading other data in the background AFTER NG is loaded
+                loadSecondaryDataInBackground(); 
+            }, (error) => { 
+                console.error("Firebase NG Read Error:", error); 
+                adminLoadingText.textContent = "Error loading data: " + error.message; 
+            });
+        }
+
+        // Load Treatment and Sequence data in the background
+        async function loadSecondaryDataInBackground() {
+            if (secondaryDataLoading || (treatmentDataLoaded && sequenceDataLoaded)) return;
+            secondaryDataLoading = true;
+            console.log("Starting background load for Treatment and Sequence data...");
+            try {
+                const [treatmentSnap, sequenceSnap] = await Promise.all([ get(treatmentDbRef), get(sequenceDbRef) ]);
+                treatmentData = treatmentSnap.val() || {}; treatmentDataLoaded = true;
+                console.log("Treatment Data Loaded (Background):", Object.keys(treatmentData).length, "items");
+                sequenceData = sequenceSnap.val() || {}; sequenceDataLoaded = true;
+                console.log("Sequence Data Loaded (Background):", Object.keys(sequenceData).length, "items");
+                // Attach real-time listeners AFTER initial load
+                attachTreatmentAndSequenceDbListeners();
+                // Render tabs that might be open and waiting
+                renderTreatmentTable(searchInputTreatment.value.trim().toLowerCase());
+                renderSequenceTab();
+                renderDashboardTab();
+            } catch (error) { console.error("Error loading secondary data in background:", error); } 
+            finally { secondaryDataLoading = false; }
+        }
+        
+        // Attach real-time listeners for Treatment and Sequence
+        function attachTreatmentAndSequenceDbListeners() {
+            if (!treatmentListenerAttached) {
+                onValue(treatmentDbRef, (snapshot) => { 
+                    treatmentData = snapshot.val() || {}; treatmentDataLoaded = true; 
+                    console.log("Treatment Data Updated (Realtime):", Object.keys(treatmentData).length, "items"); 
+                    handleTreatmentSearch(false); renderDashboardTab(); 
+                }, (error) => { console.error("Firebase Treatment Read Error:", error); });
+                treatmentListenerAttached = true;
+            }
+            if (!sequenceListenerAttached) {
+                onValue(sequenceDbRef, (snapshot) => { 
+                    sequenceData = snapshot.val() || {}; sequenceDataLoaded = true; 
+                    console.log("Sequence Data Updated (Realtime):", Object.keys(sequenceData).length, "items"); 
+                    renderSequenceTab(); renderDashboardTab(); 
+                }, (error) => { console.error("Firebase Sequence Read Error:", error); });
+                sequenceListenerAttached = true;
+            }
+        }
+        
+        function updateUiForRole() { console.log("Setting UI for Role:", userRole); tabButtons.forEach(btn => { btn.style.display = 'inline-flex'; }); switchTab('tab-content-check-ng'); }
+
+        function convertExcelDate(serial) { if (!serial || typeof serial !== 'number' || serial < 1) return serial || ''; try { const utc_days = Math.floor(serial - 25569); const utc_value = utc_days * 86400; const date_info = new Date(utc_value * 1000); const fractional_day = serial - Math.floor(serial) + 0.0000001; let total_seconds = Math.floor(86400 * fractional_day); let seconds = total_seconds % 60; total_seconds -= seconds; let hours = Math.floor(total_seconds / (60 * 60)); let minutes = Math.floor(total_seconds / 60) % 60; const localDate = new Date(date_info.getFullYear(), date_info.getMonth(), date_info.getDate(), hours, minutes, seconds); const y = localDate.getFullYear(); const m = String(localDate.getMonth() + 1).padStart(2, '0'); const d = String(localDate.getDate()).padStart(2, '0'); return `${y}-${m}-${d}`; } catch(e) { console.warn(`Could not convert Excel date serial: ${serial}`, e); return serial; } }
+        function createCell(tr, text) { const td = tr.insertCell(); td.textContent = text; td.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-700'; return td; }
+        function getWheelStatusColor(status) { const s = (status || '').toLowerCase(); if (s === 'ng') return 'text-red-600 border-red-400 bg-red-50 hover:bg-red-100'; if (s === 'ok') return 'text-green-600 border-green-400 bg-green-50 hover:bg-green-100'; return 'text-yellow-600 border-yellow-400 bg-yellow-50 hover:bg-yellow-100'; }
+        function getFinalStatusColor(status) { const s = (status || '').toLowerCase(); if (s.includes('repaired') || s.includes('accept') || s.includes('complete') || s.includes('closed') || s.includes('ok')) return 'bg-green-100 text-green-800'; if (s.includes('waiting') || s.includes('in progress')) return 'bg-yellow-100 text-yellow-800'; if (s.includes('ng') || s.includes('defect') || s.includes('reject')) return 'bg-red-100 text-red-800'; return 'bg-gray-100 text-gray-800'; }
+        
+        tabButtons.forEach(button => { button.addEventListener('click', () => { const targetTab = button.dataset.tab; switchTab(targetTab); }); });
+        
+        // Updated Switch Tab logic for lazy loading
+        function switchTab(targetTab) { 
+            tabContents.forEach(content => content.classList.remove('active')); 
+            tabButtons.forEach(button => button.classList.remove('active')); 
+            const content = document.getElementById(targetTab); if (content) content.classList.add('active'); 
+            const button = document.querySelector(`.tab-button[data-tab="${targetTab}"]`); if (button) button.classList.add('active'); 
+            // Trigger background load if needed when switching to relevant tabs
+            if (['tab-content-change-wheel', 'tab-content-sequence', 'tab-content-dashboard'].includes(targetTab)) {
+                if (!treatmentDataLoaded || !sequenceDataLoaded) {
+                    loadSecondaryDataInBackground(); // Ensure load starts/continues
+                }
+                 // Ensure listeners are attached once loading has started or finished
+                if (secondaryDataLoading || (treatmentDataLoaded && sequenceDataLoaded)) {
+                     attachTreatmentAndSequenceDbListeners(); 
+                }
+                // Render if data is ready, otherwise listeners will render upon arrival
+                if (targetTab === 'tab-content-change-wheel' && treatmentDataLoaded) renderTreatmentTable(searchInputTreatment.value.trim().toLowerCase());
+                if (targetTab === 'tab-content-sequence' && sequenceDataLoaded) renderSequenceTab();
+                if (targetTab === 'tab-content-dashboard' && treatmentDataLoaded && sequenceDataLoaded) renderDashboardTab();
+            }
+        }
+        
+        uploadButtonNG.addEventListener('click', () => { const file = excelFileNG.files[0]; if (file) processNgFile(file); else alert("กรุณาเลือกไฟล์ Excel (NG) ก่อนครับ"); });
+        function processNgFile(file) { /* ... (โค้ดเดิม) ... */ 
+             uploadButtonNG.disabled = true; uploadButtonNG.textContent = 'กำลังประมวลผล...'; const reader = new FileReader(); reader.onload = async (e) => { try { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const sheetName = workbook.SheetNames[0]; const worksheet = workbook.Sheets[sheetName]; const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }); const headers = jsonData[0].map(h => String(h).trim().toLowerCase()); const processedData = {}; const findHeaderIndex = (keys) => { for (const key of keys) { const index = headers.indexOf(key); if (index !== -1) return index; } for (const key of keys) { const index = headers.findIndex(h => h.includes(key)); if (index !== -1) return index; } return -1; }; const vinIdx = findHeaderIndex(['vin']); const noIdx = findHeaderIndex(['no']); const stockIdx = findHeaderIndex(['stock', 'stockofstatus']); const dateIdx = findHeaderIndex(['date']); const posIdx = findHeaderIndex(['position']); const defectIdx = findHeaderIndex(['defect', 'defect/ng', 'defectng']); const statusIdx = findHeaderIndex(['status', 'statusrepair', 'status repair']); const repairDateIdx = findHeaderIndex(['repairdate', 'repair date']); const pmIdx = findHeaderIndex(['pm']); if (vinIdx === -1) throw new Error("ไม่พบHeader 'Vin' ในไฟล์ Excel"); for (let i = 1; i < jsonData.length; i++) { const row = jsonData[i]; if (row.length === 0) continue; const vin = row[vinIdx] ? String(row[vinIdx]).trim() : null; if (!vin) continue; if (!processedData[vin]) processedData[vin] = { Vin: vin, details: [] }; processedData[vin].details.push({ No: (noIdx !== -1 ? row[noIdx] : '') || '', StockofStatus: (stockIdx !== -1 ? row[stockIdx] : '') || '', Date: (dateIdx !== -1 ? convertExcelDate(row[dateIdx]) : '') || '', Position: (posIdx !== -1 ? row[posIdx] : '') || '', DefectNG: (defectIdx !== -1 ? row[defectIdx] : '') || '', StatusRepair: (statusIdx !== -1 ? row[statusIdx] : '') || '', RepairDate: (repairDateIdx !== -1 ? convertExcelDate(row[repairDateIdx]) : '') || '', pm: (pmIdx !== -1 ? row[pmIdx] : '') || '' }); } await set(ngDbRef, processedData); alert(`อัปโหลดข้อมูล NG สำเร็จ! (ประมวลผล ${Object.keys(processedData).length} Vins)`); } catch (error) { console.error("Error processing NG file:", error); alert("เกิดข้อผิดพลาดในการประมวลผลไฟล์ NG: " + error.message); } finally { uploadButtonNG.disabled = false; uploadButtonNG.textContent = 'อัปโหลดและประมวลผล (NG)'; excelFileNG.value = ''; } }; reader.readAsArrayBuffer(file);
+        }
+        uploadButtonTreatment.addEventListener('click', () => { const file = excelFileTreatment.files[0]; if (file) processTreatmentFile(file); else alert("กรุณาเลือกไฟล์ Excel (Treatment) ก่อนครับ"); });
+        function processTreatmentFile(file) { /* ... (โค้ดเดิม) ... */ 
+            uploadButtonTreatment.disabled = true; uploadButtonTreatment.textContent = 'กำลังประมวลผล...'; const reader = new FileReader(); reader.onload = async (e) => { try { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const sheetName = workbook.SheetNames[0]; const worksheet = workbook.Sheets[sheetName]; const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }); if (jsonData.length < 1) throw new Error("ไฟล์ Treatment ว่างเปล่า"); const headers = jsonData[0].map(h => String(h).trim().toLowerCase()); const headerMap = {}; const findHeaderKey = (keys) => { for (const key of keys) { const index = headers.indexOf(key); if (index !== -1) return headers[index]; } for (const key of keys) { const index = headers.findIndex(h => h.includes(key)); if (index !== -1) return headers[index]; } return null; }; const keyMapping = { Priority: findHeaderKey(['priority']), Vin: findHeaderKey(['vin']), Model: findHeaderKey(['model']), Color: findHeaderKey(['color']), TargetTreatmentDate: findHeaderKey(['target treatment date', 'targettreatmentdate']), TreatmentDate: findHeaderKey(['treatment date', 'treatmentdate']), ResponsibleTreatment: findHeaderKey(['responsible treatment', 'responsibletreatment']), NGAlloyWheelFR: findHeaderKey(['ng alloy wheelfr', 'ng alloy wheelfr']), NGAlloyWheelFL: findHeaderKey(['ng alloy wheelfl', 'ng alloy wheelfl']), NGAlloyWheelRR: findHeaderKey(['ng alloy wheelrr', 'ng alloy wheelrr']), NGAlloyWheelRL: findHeaderKey(['ng alloy wheelrl', 'ng alloy wheelrl']), ReplaceAlloyWheelDate: findHeaderKey(['replace alloy wheel date', 'replacealloywheeldate']), AlloyWheelETADate: findHeaderKey(['alloy wheel eta date', 'alloywheeletadate']), Windshield: findHeaderKey(['windshield']), RearPillow: findHeaderKey(['rear pillow', 'rearpillow']), DoorPanelFR: findHeaderKey(['door panelfr', 'doorpanelfr']), DoorPanelFL: findHeaderKey(['door panelfl', 'doorpanelfl']), DoorPanelRR: findHeaderKey(['door panelrr', 'doorpanelrr']), DoorPanelRL: findHeaderKey(['door panelrl', 'doorpanelrl']), HeadLightLH: findHeaderKey(['head lightlh', 'headlightlh']), HeadLightRH: findHeaderKey(['head lightrh', 'headlightrh']), LOGOF: findHeaderKey(['logof']), LOGOR: findHeaderKey(['logor']), RepairDateByREVER: findHeaderKey(['repair dateby rever', 'repairdatebyrever']), OtherNG: findHeaderKey(['other ng', 'otherng']), FinalStatus: findHeaderKey(['final status', 'finalstatus']) }; if (!keyMapping.Vin) throw new Error("ไม่พบHeader 'Vin' ในไฟล์ Excel (Treatment)"); const processedData = {}; for (let i = 1; i < jsonData.length; i++) { const row = jsonData[i]; if (row.length === 0) continue; const rowData = {}; headers.forEach((key, index) => { rowData[key] = row[index] || ''; }); const vin = rowData[keyMapping.Vin] ? String(rowData[keyMapping.Vin]).trim() : null; if (!vin) continue; processedData[vin] = { Priority: rowData[keyMapping.Priority] || '', Vin: vin, Model: rowData[keyMapping.Model] || '', Color: rowData[keyMapping.Color] || '', TargetTreatmentDate: convertExcelDate(rowData[keyMapping.TargetTreatmentDate]) || '', TreatmentDate: convertExcelDate(rowData[keyMapping.TreatmentDate]) || '', ResponsibleTreatment: rowData[keyMapping.ResponsibleTreatment] || '', NGAlloyWheelFR: rowData[keyMapping.NGAlloyWheelFR] || '', NGAlloyWheelFL: rowData[keyMapping.NGAlloyWheelFL] || '', NGAlloyWheelRR: rowData[keyMapping.NGAlloyWheelRR] || '', NGAlloyWheelRL: rowData[keyMapping.NGAlloyWheelRL] || '', ReplaceAlloyWheelDate: convertExcelDate(rowData[keyMapping.ReplaceAlloyWheelDate]) || '', AlloyWheelETADate: convertExcelDate(rowData[keyMapping.AlloyWheelETADate]) || '', Windshield: rowData[keyMapping.Windshield] || '', RearPillow: rowData[keyMapping.RearPillow] || '', DoorPanelFR: rowData[keyMapping.DoorPanelFR] || '', DoorPanelFL: rowData[keyMapping.DoorPanelFL] || '', DoorPanelRR: rowData[keyMapping.DoorPanelRR] || '', DoorPanelRL: rowData[keyMapping.DoorPanelRL] || '', HeadLightLH: rowData[keyMapping.HeadLightLH] || '', HeadLightRH: rowData[keyMapping.HeadLightRH] || '', LOGOF: rowData[keyMapping.LOGOF] || '', LOGOR: rowData[keyMapping.LOGOR] || '', RepairDateByREVER: convertExcelDate(rowData[keyMapping.RepairDateByREVER]) || '', OtherNG: rowData[keyMapping.OtherNG] || '', FinalStatus: rowData[keyMapping.FinalStatus] || '' }; } await set(treatmentDbRef, processedData); alert(`อัปโหลดข้อมูล Treatment สำเร็จ! (ประมวลผล ${Object.keys(processedData).length} Vins)`); } catch (error) { console.error("Error processing Treatment file:", error); alert("เกิดข้อผิดพลาดในการประมวลผลไฟล์ Treatment: " + error.message); } finally { uploadButtonTreatment.disabled = false; uploadButtonTreatment.textContent = 'อัปโหลดและประมวลผล (Treatment)'; excelFileTreatment.value = ''; } }; reader.readAsArrayBuffer(file);
+        }
+        
+        function renderAdminTable() { /* ... (โค้ดเดิม) ... */ 
+             if (adminFilteredKeys.length === 0) { adminLoadingText.textContent = "ยังไม่มีข้อมูล (กรุณาอัปโหลดไฟล์ NG)"; adminLoadingText.classList.remove('hidden'); adminTableContainer.classList.add('hidden'); paginationContainer.classList.add('hidden'); return; } adminLoadingText.classList.add('hidden'); adminTableContainer.classList.remove('hidden'); paginationContainer.classList.remove('hidden'); adminTableBody.innerHTML = ''; const totalItems = adminFilteredKeys.length; const totalPages = Math.ceil(totalItems / ADMIN_ITEMS_PER_PAGE); if (adminCurrentPage > totalPages) adminCurrentPage = totalPages; if (adminCurrentPage < 1) adminCurrentPage = 1; const startIndex = (adminCurrentPage - 1) * ADMIN_ITEMS_PER_PAGE; const endIndex = Math.min(startIndex + ADMIN_ITEMS_PER_PAGE, totalItems); currentPageEl.textContent = adminCurrentPage; totalPagesEl.textContent = totalPages; paginationButtons.forEach(btn => { btn.disabled = false; if (btn.id.includes('first') || btn.id.includes('prev')) if (adminCurrentPage === 1) btn.disabled = true; if (btn.id.includes('last') || btn.id.includes('next')) if (adminCurrentPage === totalPages) btn.disabled = true; }); for (let i = startIndex; i < endIndex; i++) { const key = adminFilteredKeys[i]; const vehicle = ngData[key]; vehicle.details.forEach((detail, index) => { if (!detail) return; const tr = adminTableBody.insertRow(); if (index === 0) createCell(tr, vehicle.Vin).rowSpan = vehicle.details.length; createCell(tr, detail.No); createCell(tr, detail.StockofStatus); createCell(tr, detail.Date); createCell(tr, detail.Position); createCell(tr, detail.DefectNG); createCell(tr, detail.StatusRepair); createCell(tr, detail.RepairDate); createCell(tr, detail.pm); const tdEdit = tr.insertCell(); tdEdit.className = 'px-6 py-4 whitespace-nowrap text-right text-sm font-medium'; const editBtn = document.createElement('button'); editBtn.textContent = 'แก้ไข'; editBtn.className = 'text-blue-600 hover:text-blue-900'; editBtn.onclick = () => openEditModal(key, index); tdEdit.appendChild(editBtn); if (index === 0) tdEdit.rowSpan = 1; }); }
+        }
+        paginationButtons.forEach(btn => { btn.addEventListener('click', () => { const totalPages = Math.ceil(adminFilteredKeys.length / ADMIN_ITEMS_PER_PAGE); const id = btn.id; if (id.includes('first')) adminCurrentPage = 1; else if (id.includes('last')) adminCurrentPage = totalPages; else if (id.includes('prev')) adminCurrentPage--; else if (id.includes('next')) adminCurrentPage++; renderAdminTable(); }); });
+        function openEditModal(key, index) { /* ... (โค้ดเดิม) ... */ 
+             const vehicle = ngData[key]; const detail = vehicle.details[index]; if (!detail) return; editModalVin.textContent = `VIN: ${key} (Item ${index + 1})`; editModalKey.value = key; editModalIndex.value = index; document.getElementById('edit-No').value = detail.No || ''; document.getElementById('edit-StockofStatus').value = detail.StockofStatus || ''; document.getElementById('edit-Date').value = detail.Date || ''; document.getElementById('edit-Position').value = detail.Position || ''; document.getElementById('edit-DefectNG').value = detail.DefectNG || ''; document.getElementById('edit-StatusRepair').value = detail.StatusRepair || ''; document.getElementById('edit-RepairDate').value = detail.RepairDate || ''; document.getElementById('edit-pm').value = detail.pm || ''; editModal.style.display = 'flex';
+        }
+        editModalClose.addEventListener('click', () => editModal.style.display = 'none');
+        editModalSave.addEventListener('click', async () => { /* ... (โค้ดเดิม) ... */ 
+            const key = editModalKey.value; const index = editModalIndex.value; const itemRef = ref(db, `vehicles/${key}/details/${index}`); const updatedData = { No: document.getElementById('edit-No').value || '', StockofStatus: document.getElementById('edit-StockofStatus').value || '', Date: document.getElementById('edit-Date').value || '', Position: document.getElementById('edit-Position').value || '', DefectNG: document.getElementById('edit-DefectNG').value || '', StatusRepair: document.getElementById('edit-StatusRepair').value || '', RepairDate: document.getElementById('edit-RepairDate').value || '', pm: document.getElementById('edit-pm').value || '' }; try { editModalSave.disabled = true; editModalSave.textContent = 'กำลังบันทึก...'; await update(itemRef, updatedData); editModal.style.display = 'none'; } catch (error) { console.error("Error updating NG data:", error); alert("เกิดข้อผิดพลาดในการบันทึก: " + error.message); } finally { editModalSave.disabled = false; editModalSave.textContent = 'บันทึก'; }
+        });
+
+        searchButtonNG.addEventListener('click', () => handleNgSearch(true)); searchInputNG.addEventListener('keyup', (e) => { if (e.key === 'Enter') handleNgSearch(true); });
+        function handleNgSearch(isUserSearch) { /* ... (โค้ดเดิม) ... */ 
+            const query = searchInputNG.value.trim().toLowerCase(); if (!isUserSearch && !query) return; renderNgSearchTable(query);
+        }
+        function renderNgSearchTable(query = '') { /* ... (โค้ดเดิม) ... */ 
+            if (!ngDataLoaded) { resultsContainerNG.innerHTML = '<p class="text-center text-gray-500">กำลังโหลดข้อมูล...</p>'; return; } 
+            if (!query) { resultsContainerNG.innerHTML = '<p class="text-center text-gray-500">กรุณากรอกเลข Vin เพื่อค้นหา</p>'; return; } const filteredData = Object.values(ngData).filter(v => v && v.Vin && (v.Vin.toLowerCase().endsWith(query) || v.Vin.toLowerCase() === query)); if (filteredData.length === 0) { resultsContainerNG.innerHTML = `<p class="text-center text-red-500">ไม่พบข้อมูล (NG) สำหรับ "${searchInputNG.value}"</p>`; return; } resultsContainerNG.innerHTML = ''; const table = document.createElement('table'); table.className = 'min-w-full divide-y divide-gray-200 bg-white shadow-md rounded-lg overflow-hidden'; const thead = table.createTHead(); thead.className = 'bg-gray-100'; const hr = thead.insertRow(); const headers = ['Vin', 'No', 'Stock of Status', 'Date', 'Position', 'Defect/NG', 'Status Repair', 'Repair Date', 'pm']; headers.forEach(text => { const th = document.createElement('th'); th.scope = 'col'; th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'; th.textContent = text; hr.appendChild(th); }); const tbody = table.createTBody(); tbody.className = 'bg-white divide-y divide-gray-200'; let itemsFound = 0; filteredData.forEach(vehicle => { const detailsToShow = vehicle.details.filter(detail => detail); if (detailsToShow.length === 0) return; itemsFound += detailsToShow.length; detailsToShow.forEach((detail, index) => { const statusRepair = (detail.StatusRepair || '').trim().toLowerCase(); const isWaiting = statusRepair.startsWith('waiting repair'); const isRepaired = statusRepair.startsWith('repaired'); const tr = tbody.insertRow(); if (isWaiting) tr.className = 'bg-yellow-100 hover:bg-yellow-200'; else if (isRepaired) tr.className = 'bg-green-100 hover:bg-green-200'; else tr.className = 'hover:bg-gray-50'; if (index === 0) createCell(tr, vehicle.Vin).rowSpan = detailsToShow.length; createCell(tr, detail.No); createCell(tr, detail.StockofStatus); createCell(tr, detail.Date); createCell(tr, detail.Position); createCell(tr, detail.DefectNG); createCell(tr, detail.StatusRepair); createCell(tr, detail.RepairDate); createCell(tr, detail.pm); }); }); if (itemsFound === 0) { resultsContainerNG.innerHTML = `<p class="text-center text-red-500">ไม่พบข้อมูล (NG) สำหรับ "${searchInputNG.value}"</p>`; return; } resultsContainerNG.appendChild(table);
+        }
+        
+        searchButtonTreatment.addEventListener('click', () => handleTreatmentSearch(true)); searchInputTreatment.addEventListener('keyup', (e) => { if (e.key === 'Enter') handleTreatmentSearch(true); });
+        function handleTreatmentSearch(isUserSearch) { /* ... (โค้ดเดิม) ... */ 
+            const query = searchInputTreatment.value.trim().toLowerCase(); if (!isUserSearch && !query) return; renderTreatmentTable(query);
+        }
+        function renderTreatmentTable(query = '') { 
+            const container = resultsContainerTreatment;
+            if (!treatmentDataLoaded) { // Check if loaded
+                container.innerHTML = '<p class="text-center text-gray-500">กำลังโหลดข้อมูล...</p>'; return; 
+            }
+             /* ... (โค้ด Render Treatment Table ที่เหลือเหมือนเดิม) ... */ 
+            if (!query) { container.innerHTML = '<p class="text-center text-gray-500">กรุณากรอกเลข Vin เพื่อค้นหา</p>'; return; } const filteredData = Object.values(treatmentData).filter(v => v && v.Vin && (v.Vin.toLowerCase().endsWith(query) || v.Vin.toLowerCase() === query)); if (filteredData.length === 0) { container.innerHTML = `<p class="text-center text-red-500">ไม่พบข้อมูล (Treatment) สำหรับ "${searchInputTreatment.value}"</p>`; return; } container.innerHTML = ''; const cardGrid = document.createElement('div'); cardGrid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-6'; filteredData.forEach(item => { const vin = item.Vin; const card = document.createElement('div'); card.className = 'bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden transition-all duration-300 hover:shadow-xl'; const statusClass = getFinalStatusColor(item.FinalStatus); const wheelStatuses = [ { key: 'NGAlloyWheelFL', label: 'Front-Left (FL)', th_label: 'ล้อหน้าซ้าย', value: item.NGAlloyWheelFL }, { key: 'NGAlloyWheelFR', label: 'Front-Right (FR)', th_label: 'ล้อหน้าขวา', value: item.NGAlloyWheelFR }, { key: 'NGAlloyWheelRL', label: 'Rear-Left (RL)', th_label: 'ล้อหลังซ้าย', value: item.NGAlloyWheelRL }, { key: 'NGAlloyWheelRR', label: 'Rear-Right (RR)', th_label: 'ล้อหลังขวา', value: item.NGAlloyWheelRR }, ]; const sequenceItem = sequenceData[vin] || {}; const history = sequenceItem.history || []; const sortedHistory = history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)); let historyHtml = ''; if (sortedHistory.length > 0) { historyHtml = `<h4 class="text-base font-semibold text-gray-800 mb-3 border-t border-gray-200 pt-4">ประวัติการแก้ไขล่าสุด</h4><ul class="space-y-1 text-xs text-gray-600 max-h-24 overflow-y-auto">` + sortedHistory.map(h => h.action.includes('Admin ยืนยัน') ? '' : `<li><span class="font-medium">[${new Date(h.timestamp).toLocaleString('th-TH')}]</span>: ${h.action}</li>`).join('') + `</ul>`; } card.innerHTML = ` <div class="p-5 bg-gray-50 border-b border-gray-200"><div class="flex flex-wrap justify-between items-center gap-2"><h3 class="text-xl font-bold text-blue-700">${item.Vin || 'N/A'}</h3><span class="px-3 py-1 rounded-full text-sm font-medium ${statusClass}">${item.FinalStatus || 'N/A'}</span></div><p class="text-gray-600 mt-1 text-sm">${item.Model || '-'} - ${item.Color || '-'}</p></div> <div class="p-5 space-y-5"> <div><h4 class="text-base font-semibold text-gray-800 mb-3">NG Alloy Wheel Status</h4><div class="grid grid-cols-2 gap-3 text-sm"> ${wheelStatuses.map(ws => `<button class="p-3 rounded-lg border-2 transition-all ${getWheelStatusColor(ws.value)}" data-action="open-wheel-edit" data-vin="${vin}" data-key="${ws.key}" data-label="${ws.label} (${ws.th_label})" data-value="${ws.value || ''}"><span class="font-medium text-gray-700 block">${ws.label}</span><span class="font-medium text-gray-500 block text-xs">${ws.th_label}</span><span class="font-semibold text-lg mt-1">${ws.value || '-'}</span></button>`).join('')} </div></div> <div><h4 class="text-base font-semibold text-gray-800 mb-3 border-t border-gray-200 pt-4">Treatment Details</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm"> <p><span class="font-medium text-gray-500">Priority:</span> ${item.Priority || '-'}</p> <p><span class="font-medium text-gray-500">Responsible:</span> ${item.ResponsibleTreatment || '-'}</p> <p><span class="font-medium text-gray-500">Target Date:</span> ${item.TargetTreatmentDate || '-'}</p> <p><span class="font-medium text-gray-500">Treatment Date:</span> ${item.TreatmentDate || '-'}</p> <p><span class="font-medium text-gray-500">Replace Date:</span> ${item.ReplaceAlloyWheelDate || '-'}</p> <p><span class="font-medium text-gray-500">ETA Date:</span> ${item.AlloyWheelETADate || '-'}</p> <p class="col-span-full"><span class="font-medium text-gray-500">Repair Date (REVER):</span> ${item.RepairDateByREVER || '-'}</p> </div></div> <div><h4 class="text-base font-semibold text-gray-800 mb-3 border-t border-gray-200 pt-4">Other NG Items</h4><div class="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-2 text-sm"> <p><span class="font-medium text-gray-500">Windshield:</span> ${item.Windshield || '-'}</p> <p><span class="font-medium text-gray-500">Rear Pillow:</span> ${item.RearPillow || '-'}</p> <p><span class="font-medium text-gray-500">Head Light (L):</span> ${item.HeadLightLH || '-'}</p> <p><span class="font-medium text-gray-500">Head Light (R):</span> ${item.HeadLightRH || '-'}</p> <p><span class="font-medium text-gray-500">Logo (F):</span> ${item.LOGOF || '-'}</p> <p><span class="font-medium text-gray-500">Logo (R):</span> ${item.LOGOR || '-'}</p> <p><span class="font-medium text-gray-500">Door (FR):</span> ${item.DoorPanelFR || '-'}</p> <p><span class="font-medium text-gray-500">Door (FL):</span> ${item.DoorPanelFL || '-'}</p> <p><span class="font-medium text-gray-500">Door (RR):</span> ${item.DoorPanelRR || '-'}</p> <p><span class="font-medium text-gray-500">Door (RL):</span> ${item.DoorPanelRL || '-'}</p> <p class="col-span-full"><span class="font-medium text-gray-500">Other:</span> ${item.OtherNG || '-'}</p> </div></div> ${historyHtml} </div> `; cardGrid.appendChild(card); }); container.appendChild(cardGrid);
+        }
+
+        resultsContainerTreatment.addEventListener('click', (e) => { /* ... (โค้ดเดิม) ... */ 
+            const button = e.target.closest('[data-action="open-wheel-edit"]'); if (button) { const vin = button.dataset.vin; const key = button.dataset.key; const label = button.dataset.label; const currentValue = button.dataset.value; openWheelEditModal(vin, key, label, currentValue); }
+        });
+        async function openWheelEditModal(vin, key, label, currentValue) { /* ... (โค้ดเดิม) ... */ 
+            newBeforeFiles = []; newAfterFiles = []; existingBeforeFiles = []; existingAfterFiles = []; pathsToDelete = []; wheelEditGalleryBefore.innerHTML = ''; wheelEditGalleryAfter.innerHTML = ''; wheelEditImagesBefore.value = null; wheelEditImagesAfter.value = null; wheelEditModalVin.textContent = `VIN: ${vin}`; wheelEditLabel.textContent = label; wheelEditModalKey.value = key; wheelEditModalVinKey.value = vin; wheelEditLoading.style.display = 'none'; wheelEditModalSave.disabled = false; const sequenceItemRef = ref(db, `sequence/${vin}`); const sequenceSnap = await get(sequenceItemRef); const sequenceItem = sequenceSnap.val() || {}; const history = sequenceItem.history || []; const keyHistory = history.filter(h => h.key === key).pop(); if (keyHistory) { wheelEditStatusBefore.value = keyHistory.statusBefore || 'NG'; wheelEditStatusAfter.value = keyHistory.statusAfter || 'OK'; existingBeforeFiles = [...(keyHistory.imagesBefore || [])]; existingAfterFiles = [...(keyHistory.imagesAfter || [])]; } else { wheelEditStatusBefore.value = currentValue || 'NG'; wheelEditStatusAfter.value = 'OK'; existingBeforeFiles = []; existingAfterFiles = []; } renderImageGallery(wheelEditGalleryBefore, existingBeforeFiles, 'existing', 'before'); renderImageGallery(wheelEditGalleryAfter, existingAfterFiles, 'existing', 'after'); wheelEditModal.style.display = 'flex';
+        }
+        
+        // (ใหม่) ฟังก์ชัน Resize Image
+        function resizeImage(file, maxWidth = 1024, maxHeight = 1024, quality = 0.7) { /* ... (โค้ดเดิม) ... */ 
+             return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = (e) => { const img = new Image(); img.onload = () => { let width = img.width; let height = img.height; if (width > height) { if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } } else { if (height > maxHeight) { width *= maxHeight / height; height = maxHeight; } } const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height); canvas.toBlob((blob) => { if (!blob) { reject(new Error('Canvas to Blob conversion failed')); return; } const resizedFile = new File([blob], file.name, { type: blob.type, lastModified: Date.now() }); resolve(resizedFile); }, file.type, quality); }; img.onerror = reject; img.src = e.target.result; }; reader.onerror = reject; reader.readAsDataURL(file); }); 
+        }
+        
+        // (อัปเดต) Event Listener รับไฟล์ใหม่ (Before) - เพิ่ม Resize
+        wheelEditImagesBefore.addEventListener('change', async (e) => { /* ... (โค้ดเดิม) ... */ 
+            const files = Array.from(e.target.files); const currentTotal = newBeforeFiles.filter(f => f).length + existingBeforeFiles.filter(f => f).length; if (currentTotal + files.length > 6) { alert("คุณสามารถอัปโหลดรูปภาพ 'ก่อนเปลี่ยน' ได้สูงสุด 6 รูปครับ"); wheelEditImagesBefore.value = null; return; } for (const file of files) { try { const resizedFile = await resizeImage(file); const index = newBeforeFiles.length; newBeforeFiles.push(resizedFile); renderImageGallery(wheelEditGalleryBefore, [resizedFile], 'new', 'before', index); } catch (error) { console.error("Error resizing image:", file.name, error); alert(`เกิดข้อผิดพลาดในการย่อขนาดรูปภาพ: ${file.name}`); } } wheelEditImagesBefore.value = null; 
+        });
+        
+        // (อัปเดต) Event Listener รับไฟล์ใหม่ (After) - เพิ่ม Resize
+        wheelEditImagesAfter.addEventListener('change', async (e) => { /* ... (โค้ดเดิม) ... */ 
+            const files = Array.from(e.target.files); const currentTotal = newAfterFiles.filter(f => f).length + existingAfterFiles.filter(f => f).length; if (currentTotal + files.length > 6) { alert("คุณสามารถอัปโหลดรูปภาพ 'หลังเปลี่ยน' ได้สูงสุด 6 รูปครับ"); wheelEditImagesAfter.value = null; return; } for (const file of files) { try { const resizedFile = await resizeImage(file); const index = newAfterFiles.length; newAfterFiles.push(resizedFile); renderImageGallery(wheelEditGalleryAfter, [resizedFile], 'new', 'after', index); } catch (error) { console.error("Error resizing image:", file.name, error); alert(`เกิดข้อผิดพลาดในการย่อขนาดรูปภาพ: ${file.name}`); } } wheelEditImagesAfter.value = null; 
+        });
+
+        function renderImageGallery(galleryEl, files, type, group, index) { /* ... (โค้ดเดิม) ... */ 
+            if (type === 'new') { const file = files[0]; const reader = new FileReader(); reader.onload = (e) => { const item = document.createElement('div'); item.className = 'image-preview-item preview-new'; item.innerHTML = `<img src="${e.target.result}" alt="Preview"><div class="image-preview-remove" data-type="new" data-group="${group}" data-index="${index}">&times;</div>`; galleryEl.appendChild(item); }; reader.readAsDataURL(file); } else { galleryEl.innerHTML = ''; files.forEach((file, idx) => { const item = document.createElement('div'); item.className = 'image-preview-item preview-existing'; item.innerHTML = `<img src="${file.url}" alt="Existing Image"><div class="image-preview-remove" data-type="existing" data-group="${group}" data-index="${idx}">&times;</div>`; galleryEl.appendChild(item); }); }
+        }
+        wheelEditGalleryBefore.addEventListener('click', (e) => handleRemoveImage(e)); wheelEditGalleryAfter.addEventListener('click', (e) => handleRemoveImage(e));
+        function handleRemoveImage(e) { /* ... (โค้ดเดิม) ... */ 
+            const removeBtn = e.target.closest('.image-preview-remove'); if (!removeBtn) return; const type = removeBtn.dataset.type; const group = removeBtn.dataset.group; const index = parseInt(removeBtn.dataset.index, 10); if (type === 'new') { if (group === 'before') newBeforeFiles[index] = null; else newAfterFiles[index] = null; } else if (type === 'existing') { let fileToRemove; if (group === 'before') { fileToRemove = existingBeforeFiles[index]; existingBeforeFiles[index] = null; } else { fileToRemove = existingAfterFiles[index]; existingAfterFiles[index] = null; } if (fileToRemove && fileToRemove.path) pathsToDelete.push(fileToRemove.path); } removeBtn.parentElement.remove();
+        }
+        wheelEditModalClose.addEventListener('click', () => wheelEditModal.style.display = 'none'); wheelEditModalCancel.addEventListener('click', () => wheelEditModal.style.display = 'none');
+        wheelEditModalSave.addEventListener('click', async () => { /* ... (โค้ดเดิม - ส่วนนี้จะใช้ไฟล์ที่ resize แล้วโดยอัตโนมัติ) ... */ 
+            const vin = wheelEditModalVinKey.value; const key = wheelEditModalKey.value; const label = wheelEditLabel.textContent; const statusBefore = wheelEditStatusBefore.value; const statusAfter = wheelEditStatusAfter.value; const currentTreatmentData = treatmentData[vin]; const sequenceItem = sequenceData[vin] || {}; const history = sequenceItem.history || []; const keyHistory = history.filter(h => h.key === key).pop(); const originalOldValue = keyHistory ? keyHistory.originalOldValue : (currentTreatmentData ? currentTreatmentData[key] : '') || ''; const finalNewBeforeFiles = newBeforeFiles.filter(f => f); const finalNewAfterFiles = newAfterFiles.filter(f => f); const finalExistingBeforeFiles = existingBeforeFiles.filter(f => f); const finalExistingAfterFiles = existingAfterFiles.filter(f => f); wheelEditLoading.style.display = 'block'; wheelEditModalSave.disabled = true; try { const newBeforeUploads = await Promise.all(finalNewBeforeFiles.map(file => uploadImage(file, vin, key, 'before'))); const newAfterUploads = await Promise.all(finalNewAfterFiles.map(file => uploadImage(file, vin, key, 'after'))); await Promise.all(pathsToDelete.map(path => deleteImage(path))); const finalImagesBefore = [...finalExistingBeforeFiles, ...newBeforeUploads]; const finalImagesAfter = [...finalExistingAfterFiles, ...newAfterUploads]; const now = new Date().toISOString(); const historyEntry = { timestamp: now, user: currentUser.username, key: key, label: label, statusBefore: statusBefore, statusAfter: statusAfter, originalOldValue: originalOldValue, action: `เปลี่ยน ${label}: ${statusBefore} -> ${statusAfter}`, imagesBefore: finalImagesBefore, imagesAfter: finalImagesAfter, }; await update(ref(db, `treatments/${vin}`), { [key]: statusAfter }); const sequenceItemRef = ref(db, `sequence/${vin}`); sequenceItem.vin = vin; sequenceItem.status = 'waiting'; const otherHistory = (sequenceItem.history || []).filter(h => h.key !== key); sequenceItem.history = [...otherHistory, historyEntry]; await set(sequenceItemRef, sequenceItem); wheelEditModal.style.display = 'none'; } catch (error) { console.error("Failed to save wheel status:", error); alert("เกิดข้อผิดพลาดในการบันทึก: " + error.message); } finally { wheelEditLoading.style.display = 'none'; wheelEditModalSave.disabled = false; }
+        });
+        async function uploadImage(file, vin, key, type) { /* ... (โค้ดเดิม) ... */ 
+            try { const timestamp = Date.now(); const fileName = `${type}_${timestamp}_${file.name}`; const storagePath = `finalcheck/WHELL/${vin}/${key}/${fileName}`; const sRef = storageRef(storage, storagePath); const snapshot = await uploadBytes(sRef, file); const downloadURL = await getDownloadURL(snapshot.ref); return { url: downloadURL, path: storagePath }; } catch (error) { console.error(`Failed to upload image ${file.name}:`, error); throw error; }
+        }
+        async function deleteImage(path) { /* ... (โค้ดเดิม) ... */ 
+            if (!path) return; try { const sRef = storageRef(storage, path); await deleteObject(sRef); console.log(`Deleted image: ${path}`); } catch (error) { if (error.code !== 'storage/object-not-found') console.error(`Failed to delete image ${path}:`, error); }
+        }
+
+        // isWithinDateRange function (เดิม)
+        function isWithinDateRange(isoTimestamp, startDateStr, endDateStr) { if (!isoTimestamp) return false; if (!startDateStr && !endDateStr) return true; try { const timestampDate = new Date(isoTimestamp); timestampDate.setHours(0, 0, 0, 0); let startCheck = true; if (startDateStr) { const startDate = new Date(startDateStr); startDate.setHours(0, 0, 0, 0); startCheck = timestampDate >= startDate; } let endCheck = true; if (endDateStr) { const endDate = new Date(endDateStr); endDate.setHours(0, 0, 0, 0); endCheck = timestampDate <= endDate; } return startCheck && endCheck; } catch (e) { console.error("Error comparing date range:", e); return false; } }
+        
+        function renderSequenceTab() { 
+            sequenceWaitingCol.innerHTML = ''; sequenceCheckedCol.innerHTML = ''; 
+            let waitingCount = 0; let checkedCount = 0;
+            if (!sequenceDataLoaded) { // Check if loaded
+                sequenceWaitingCol.innerHTML = '<p class="text-center text-gray-500 p-4">กำลังโหลดข้อมูล...</p>';
+                sequenceCheckedCol.innerHTML = '<p class="text-center text-gray-500 p-4">กำลังโหลดข้อมูล...</p>';
+                document.getElementById('sequence-waiting-count').textContent = '-'; 
+                document.getElementById('sequence-checked-count').textContent = '-';
+                return;
+            }
+             /* ... (โค้ด Render Sequence Tab ที่เหลือเหมือนเดิม) ... */ 
+            const startDate = sequenceDateStart.value; const endDate = sequenceDateEnd.value; const filterText = (startDate || endDate) ? `ระหว่าง ${startDate || '...'} ถึง ${endDate || '...'}` : ""; currentFilteredSequenceItems = Object.values(sequenceData).filter(item => item.history && item.history.some(h => isWithinDateRange(h.timestamp, startDate, endDate)) ); const sortedItems = currentFilteredSequenceItems.sort((a, b) => { const aTime = a.history && a.history.length > 0 ? new Date(a.history.sort((h1, h2) => new Date(h2.timestamp) - new Date(h1.timestamp))[0].timestamp) : 0; const bTime = b.history && b.history.length > 0 ? new Date(b.history.sort((h1, h2) => new Date(h2.timestamp) - new Date(h1.timestamp))[0].timestamp) : 0; return bTime - aTime; }); if (sortedItems.length === 0) { document.getElementById('sequence-waiting-count').textContent = 0; document.getElementById('sequence-checked-count').textContent = 0; sequenceWaitingCol.innerHTML = `<p class="text-center text-gray-500 p-4">ไม่พบรายการรอตรวจสอบ ${filterText}</p>`; sequenceCheckedCol.innerHTML = `<p class="text-center text-gray-500 p-4">ไม่พบรายการที่ตรวจสอบแล้ว ${filterText}</p>`; return; } for (const item of sortedItems) { const key = item.vin; const card = document.createElement('div'); card.className = 'relative bg-white p-4 rounded-lg shadow-md border border-gray-200 space-y-3'; const history = item.history || []; const createGalleryHtml = (images, label) => { let html = `<div class="mt-1"><h5 class="text-xs font-semibold text-gray-500 mb-1">${label} (${images.length} รูป)</h5>`; if (images.length === 0) html += `<div class="sequence-image-gallery"><div class="sequence-image-item bg-gray-50 border-gray-200"><span class="placeholder">ไม่มีรูป</span></div></div>`; else { html += `<div class="sequence-image-gallery">`; html += images.map(img => `<a href="${img.url}" target="_blank" rel="noopener noreferrer" class="sequence-image-item"><img src="${img.url}" alt="Sequence Image"></a>`).join(''); html += `</div>`; } html += `</div>`; return html; }; const createHistoryHtml = (h) => { const userText = h.user ? `(โดย ${h.user})` : ''; return `<div class="text-xs text-gray-600"><span class="font-medium text-gray-800">${h.action}</span> ${userText}<br><span class="text-gray-400">${new Date(h.timestamp).toLocaleString('th-TH')}</span></div>`; }; let wheelSectionsHtml = ''; const adminHistoryHtml = []; const uniqueKeys = [...new Set(history.map(h => h.key).filter(k => k))]; uniqueKeys.forEach(k => { const lastHistoryForKey = [...history].reverse().find(h => h.key === k); if (lastHistoryForKey) wheelSectionsHtml += `<div class="border-t border-gray-200 pt-3 mt-3"><h4 class="font-bold text-blue-600">${lastHistoryForKey.label || k}</h4>${createHistoryHtml(lastHistoryForKey)}<div class="grid grid-cols-2 gap-3 mt-2">${createGalleryHtml(lastHistoryForKey.imagesBefore || [], "ก่อนเปลี่ยน")} <div class="border-l border-gray-300 mx-1"></div> ${createGalleryHtml(lastHistoryForKey.imagesAfter || [], "หลังเปลี่ยน")}</div></div>`; }); history.forEach(h => { if (h.action.includes('Admin ยืนยัน')) adminHistoryHtml.push(`<li class="text-xs text-green-600 font-medium"><span class="font-medium">[${new Date(h.timestamp).toLocaleString('th-TH')}]</span>: ${h.action}</li>`); }); let footerHtml = ''; let vinHeaderHtml = `<h4 class="font-bold text-gray-800 text-base pr-6">${key}</h4>`; if (item.status === 'waiting') { vinHeaderHtml = `<h4 class="font-bold text-blue-600 text-base pr-6 cursor-pointer hover:underline" data-action="link-to-treatment" data-vin="${key}">${key}</h4>`; footerHtml = `<div class="flex justify-between items-center border-t border-gray-100 pt-3 mt-3"><button class="bg-red-100 text-red-700 px-3 py-1.5 rounded-md hover:bg-red-200 transition font-medium text-xs" data-action="cancel-sequence" data-vin="${key}">ยกเลิก (Undo)</button><button class="bg-green-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-green-700 transition font-semibold text-sm" data-action="confirm-sequence" data-vin="${key}">ยืนยัน</button></div>`; } else { footerHtml = `<div class="border-t border-gray-100 pt-3 mt-3 space-y-2"><div class="text-sm font-medium text-green-700 text-center"><p>ตรวจสอบแล้ว</p><ul class="mt-1 space-y-1">${adminHistoryHtml.join('') || '<li class="text-xs text-green-600 font-medium">N/A</li>'}</ul></div><div class="text-center"><button class="bg-red-100 text-red-700 px-3 py-1.5 rounded-md hover:bg-red-200 transition font-medium text-xs" data-action="cancel-sequence" data-vin="${key}">ลบ (Undo)</button></div></div>`; } const deleteButtonHtml = `<button class="sequence-card-delete" data-action="delete-sequence-card" data-vin="${key}" title="ลบการ์ดนี้ (ไม่ Undo)">&times;</button>`; card.innerHTML = `${deleteButtonHtml}${vinHeaderHtml}${wheelSectionsHtml || '<p class="text-xs text-gray-500">ยังไม่มีการดำเนินการ</p>'}${footerHtml}`; if (item.status === 'waiting') { sequenceWaitingCol.appendChild(card); waitingCount++; } else { sequenceCheckedCol.appendChild(card); checkedCount++; } } document.getElementById('sequence-waiting-count').textContent = waitingCount; document.getElementById('sequence-checked-count').textContent = checkedCount; if (waitingCount === 0 && sortedItems.length > 0) sequenceWaitingCol.innerHTML = `<p class="text-center text-gray-500 p-4">ไม่พบรายการรอตรวจสอบ ${filterText}</p>`; if (checkedCount === 0 && sortedItems.length > 0) sequenceCheckedCol.innerHTML = `<p class="text-center text-gray-500 p-4">ไม่พบรายการที่ตรวจสอบแล้ว ${filterText}</p>`;
+        }
+
+        // (อัปเดต) ฟังก์ชัน Render Dashboard Tab (ปรับปรุงการกรองและการนับ)
+        function renderDashboardTab() { 
+            if (!treatmentDataLoaded || !sequenceDataLoaded) {
+                 document.getElementById('dashboard-count-vins').textContent = '-'; 
+                 document.getElementById('dashboard-count-total').textContent = '-'; 
+                 document.getElementById('dashboard-count-fr').textContent = '-';
+                 document.getElementById('dashboard-count-fl').textContent = '-'; 
+                 document.getElementById('dashboard-count-rr').textContent = '-'; 
+                 document.getElementById('dashboard-count-rl').textContent = '-';
+                 document.getElementById('dashboard-count-18').textContent = '-'; 
+                 document.getElementById('dashboard-count-19').textContent = '-'; 
+                 dashboardFilterText.textContent = "กำลังโหลดข้อมูล...";
+                 return;
+            }
+            
+            const counts = { total: 0, fr: 0, fl: 0, rr: 0, rl: 0 }; 
+            const sizeCounts = { 18: 0, 19: 0 }; 
+            const processedVins = new Set(); 
+            const vinLists = { vins: new Set(), total: new Set(), fr: new Set(), fl: new Set(), rr: new Set(), rl: new Set(), 18: new Set(), 19: new Set() }; 
+            
+            const startDate = dashboardDateStart.value; 
+            const endDate = dashboardDateEnd.value; 
+            const filterText = (startDate || endDate) ? `ระหว่าง ${startDate || '...'} ถึง ${endDate || '...'}` : "";
+            dashboardFilterText.textContent = filterText; 
+            
+            // (แก้ไข) กรองเฉพาะรายการที่ Checked และมีการเคลื่อนไหวในช่วงวันที่
+            const filteredItems = Object.values(sequenceData).filter(item => 
+                 item.status === 'checked' && // <<--- กรองเฉพาะ Checked
+                 item.history && 
+                 item.history.some(h => isWithinDateRange(h.timestamp, startDate, endDate)) // <<--- กรองตามวันที่เคลื่อนไหว
+            );
+
+            for (const item of filteredItems) {
+                const vin = item.vin; 
+                processedVins.add(vin); 
+                vinLists.vins.add(vin); 
+                
+                const history = item.history || [];
+                // (แก้ไข) กรอง history ตามช่วงวันที่ *และ* ไม่ใช่ action ของ Admin ยืนยัน (เพื่อไม่ให้นับซ้ำ)
+                const historyInRangeRelevant = history.filter(h => 
+                    isWithinDateRange(h.timestamp, startDate, endDate) && 
+                    h.key // นับเฉพาะ history ที่มีการแก้ไขล้อ (ไม่ใช่แค่ Admin ยืนยัน)
+                );
+                
+                const uniqueKeysInRange = [...new Set(historyInRangeRelevant.map(h => h.key))];
+                
+                if (uniqueKeysInRange.length > 0) {
+                    vinLists.total.add(vin); 
+                }
+                
+                // (แก้ไข) นับจำนวน key ที่ไม่ซ้ำกันที่เคลื่อนไหวในช่วงนั้น
+                counts.total += uniqueKeysInRange.length;
+                if (uniqueKeysInRange.includes('NGAlloyWheelFR')) { counts.fr++; vinLists.fr.add(vin); } 
+                if (uniqueKeysInRange.includes('NGAlloyWheelFL')) { counts.fl++; vinLists.fl.add(vin); } 
+                if (uniqueKeysInRange.includes('NGAlloyWheelRR')) { counts.rr++; vinLists.rr.add(vin); } 
+                if (uniqueKeysInRange.includes('NGAlloyWheelRL')) { counts.rl++; vinLists.rl.add(vin); } 
+                
+                const vehicleModel = treatmentData[vin]?.Model || ''; 
+                const wheelSize = modelWheelSizeMap[vehicleModel] || null; 
+                
+                if (wheelSize) {
+                    uniqueKeysInRange.forEach(key => { 
+                        if (wheelSize === 18) {
+                            sizeCounts[18]++;
+                            vinLists[18].add(vin); 
+                        } else if (wheelSize === 19) {
+                            sizeCounts[19]++;
+                            vinLists[19].add(vin); 
+                        }
+                    });
+                }
+            }
+            
+            dashboardVinLists = {}; 
+            Object.keys(vinLists).forEach(key => { 
+                 dashboardVinLists[key] = Array.from(vinLists[key]).sort(); 
+            }); 
+            
+            document.getElementById('dashboard-count-vins').textContent = processedVins.size; 
+            document.getElementById('dashboard-count-total').textContent = counts.total; 
+            document.getElementById('dashboard-count-fr').textContent = counts.fr;
+            document.getElementById('dashboard-count-fl').textContent = counts.fl; 
+            document.getElementById('dashboard-count-rr').textContent = counts.rr; 
+            document.getElementById('dashboard-count-rl').textContent = counts.rl;
+            document.getElementById('dashboard-count-18').textContent = sizeCounts[18]; 
+            document.getElementById('dashboard-count-19').textContent = sizeCounts[19]; 
+        }
+        
+        // Event Handler for Dashboard Card Click (เดิม)
+        function handleDashboardCardClick(e) { /* ... (โค้ดเดิม) ... */ 
+            const card = e.target.closest('.summary-card'); if (!card) return; const filterType = card.dataset.filterType; const vins = dashboardVinLists[filterType] || []; const cardTitleElement = card.querySelector('.text-xs'); const cardTitle = cardTitleElement ? cardTitleElement.textContent : filterType; vinListTitle.textContent = `รายการ VINs (${cardTitle})`; vinListContent.innerHTML = ''; if (vins.length > 0) { vins.forEach(vin => { const btn = document.createElement('button'); btn.className = 'text-blue-600 hover:underline font-mono'; btn.textContent = vin; btn.dataset.vin = vin; vinListContent.appendChild(btn); }); } else { vinListContent.innerHTML = '<p class="text-center text-gray-500">ไม่มีข้อมูล VIN</p>'; } vinListModal.style.display = 'flex';
+        }
+        
+        // Event Handler for VIN Link Click in Modal (เดิม)
+        function handleVinLinkClick(e) { /* ... (โค้ดเดิม) ... */ 
+            const button = e.target.closest('button[data-vin]'); if (!button) return; const vinToSearch = button.dataset.vin; vinListModal.style.display = 'none'; switchTab('tab-content-change-wheel'); searchInputTreatment.value = vinToSearch; handleTreatmentSearch(true);
+        }
+
+        // Event Listener for Sequence Tab (Confirm, Cancel, Delete, Link)
+        tabContentSequence.addEventListener('click', async (e) => { 
+            const confirmButton = e.target.closest('[data-action="confirm-sequence"]'); if (confirmButton) { /* ... (โค้ดเดิม) ... */ 
+                const vin = confirmButton.dataset.vin; confirmButton.disabled = true; confirmButton.textContent = 'กำลังยืนยัน...'; try { const sequenceItemRef = ref(db, `sequence/${vin}`); const snap = await get(sequenceItemRef); if (snap.exists()) { const existingData = snap.val(); existingData.status = 'checked'; const historyEntry = { timestamp: new Date().toISOString(), user: currentUser.username, action: `Admin ยืนยันการตรวจสอบ` }; if (!existingData.history) existingData.history = []; existingData.history.push(historyEntry); await set(sequenceItemRef, existingData); } } catch (error) { console.error("Failed to confirm sequence:", error); alert("เกิดข้อผิดพลาดในการยืนยัน: " + error.message); confirmButton.disabled = false; confirmButton.textContent = 'ยืนยัน'; } 
+            } 
+            const cancelButton = e.target.closest('[data-action="cancel-sequence"]'); if (cancelButton) { /* ... (โค้ดเดิม) ... */ 
+                if (!confirm("คุณต้องการยกเลิกการเปลี่ยนแปลงนี้ (Undo) และลบรายการนี้ใช่หรือไม่? \n\n(ข้อมูลสถานะล้อและรูปภาพที่เกี่ยวข้องจะถูกลบและย้อนกลับทั้งหมด)")) return; const vin = cancelButton.dataset.vin; cancelButton.disabled = true; cancelButton.textContent = 'กำลังยกเลิก...'; try { const item = sequenceData[vin]; if (!item) throw new Error("Item not found in local cache."); const history = item.history || []; const updates = {}; const pathsToDelete = []; for (const h of history) { if (h.originalOldValue !== undefined) updates[h.key] = h.originalOldValue; (h.imagesBefore || []).forEach(img => pathsToDelete.push(img.path)); (h.imagesAfter || []).forEach(img => pathsToDelete.push(img.path)); } if (Object.keys(updates).length > 0) await update(ref(db, `treatments/${vin}`), updates); else console.warn(`Could not revert changes for VIN ${vin}: No history with originalOldValue found.`); const uniquePathsToDelete = [...new Set(pathsToDelete.filter(p => p))]; await Promise.all(uniquePathsToDelete.map(path => deleteImage(path))); } catch (error) { console.error("Failed to revert data/images (will still delete sequence):", error); alert("เกิดข้อผิดพลาดในการย้อนกลับข้อมูล/ลบรูปภาพ แต่จะยังคงลบรายการ Sequence นี้: " + error.message); } try { await remove(ref(db, `sequence/${vin}`)); } catch (deleteError) { console.error("Failed to delete sequence item:", deleteError); alert("เกิดข้อผิดพลาดร้ายแรงในการลบรายการ Sequence: " + deleteError.message); cancelButton.disabled = false; cancelButton.textContent = 'ลบ (Undo)'; } 
+            } 
+            const deleteCardButton = e.target.closest('[data-action="delete-sequence-card"]'); if (deleteCardButton) { /* ... (โค้ดเดิม) ... */ 
+                if (!confirm("คุณต้องการลบการ์ดนี้ออกจากหน้า Sequence ใช่หรือไม่?\n\n(การกระทำนี้ *จะไม่* ย้อนกลับการเปลี่ยนแปลงสถานะล้อ)")) return; const vin = deleteCardButton.dataset.vin; deleteCardButton.disabled = true; try { await remove(ref(db, `sequence/${vin}`)); } catch (error) { console.error("Failed to delete sequence card:", error); alert("เกิดข้อผิดพลาดในการลบการ์ด: " + error.message); deleteCardButton.disabled = false; } 
+            }
+            // Handle click on VIN link (only on waiting cards)
+            const vinLink = e.target.closest('[data-action="link-to-treatment"]');
+            if (vinLink) {
+                 const vinToSearch = vinLink.dataset.vin;
+                 switchTab('tab-content-change-wheel');
+                 searchInputTreatment.value = vinToSearch;
+                 handleTreatmentSearch(true);
+            }
+        });
+        
+        function exportSequenceToExcel() { /* ... (โค้ดเดิม) ... */ 
+             if (currentFilteredSequenceItems.length === 0) { alert("ไม่มีข้อมูล (ตามวันที่กรอง) ให้ Export ครับ"); return; } console.log("Exporting", currentFilteredSequenceItems.length, "items to Excel..."); const dataToExport = []; const headers = [ "VIN", "Sequence Status", "Wheel Status (FR)", "Wheel Status (FL)", "Wheel Status (RR)", "Wheel Status (RL)", "Last History (FR)", "Last History (FL)", "Last History (RR)", "Last History (RL)", "Admin History" ]; dataToExport.push(headers); for (const item of currentFilteredSequenceItems) { const vin = item.vin; const status = item.status; const history = item.history || []; const findLastAction = (key) => { const h = [...history].reverse().find(h => h.key === key); return h ? `[${new Date(h.timestamp).toLocaleString('th-TH')}] ${h.action} (by ${h.user || 'N/A'})` : 'N/A'; }; const findLastStatus = (key) => { const h = [...history].reverse().find(h => h.key === key); return h ? h.statusAfter : (treatmentData[vin] ? treatmentData[vin][key] : 'N/A'); }; const adminActions = history .filter(h => h.action.includes('Admin ยืนยัน')) .map(h => `[${new Date(h.timestamp).toLocaleString('th-TH')}] ${h.action} (by ${h.user || 'N/A'})`) .join('; '); const row = [ vin, status, findLastStatus('NGAlloyWheelFR'), findLastStatus('NGAlloyWheelFL'), findLastStatus('NGAlloyWheelRR'), findLastStatus('NGAlloyWheelRL'), findLastAction('NGAlloyWheelFR'), findLastAction('NGAlloyWheelFL'), findLastAction('NGAlloyWheelRR'), findLastAction('NGAlloyWheelRL'), adminActions || 'N/A' ]; dataToExport.push(row); } try { const ws = XLSX.utils.aoa_to_sheet(dataToExport); ws['!cols'] = [ { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 60 }, { wch: 60 }, { wch: 60 }, { wch: 60 }, { wch: 60 } ]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sequence Report"); const dateSuffixStart = sequenceDateStart.value || 'All'; const dateSuffixEnd = sequenceDateEnd.value || 'Time'; XLSX.writeFile(wb, `Sequence_Report_${dateSuffixStart}_to_${dateSuffixEnd}.xlsx`); } catch (error) { console.error("Failed to export Excel:", error); alert("เกิดข้อผิดพลาดในการสร้างไฟล์ Excel: " + error.message); }
+        }
+        
+        async function exportSequenceToZip() { /* ... (โค้ดเดิม) ... */ 
+            if (currentFilteredSequenceItems.length === 0) { alert("ไม่มีข้อมูล (ตามวันที่กรอง) ให้ Export ครับ"); return; } console.log("Exporting", currentFilteredSequenceItems.length, "items to ZIP..."); exportZipButton.disabled = true; exportZipButton.innerHTML = ` <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"> <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle> <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path> </svg> กำลัง Export ZIP... `; try { const zip = new JSZip(); const excelData = []; const headers = ["VIN", "Sequence Status", "Wheel Status (FR)", "Wheel Status (FL)", "Wheel Status (RR)", "Wheel Status (RL)", "Last History (FR)", "Last History (FL)", "Last History (RR)", "Last History (RL)", "Admin History"]; excelData.push(headers); for (const item of currentFilteredSequenceItems) { const vin = item.vin; const status = item.status; const history = item.history || []; const findLastAction = (key) => { const h = [...history].reverse().find(h => h.key === key); return h ? `[${new Date(h.timestamp).toLocaleString('th-TH')}] ${h.action} (by ${h.user || 'N/A'})` : 'N/A'; }; const findLastStatus = (key) => { const h = [...history].reverse().find(h => h.key === key); return h ? h.statusAfter : (treatmentData[vin] ? treatmentData[vin][key] : 'N/A'); }; const adminActions = history.filter(h => h.action.includes('Admin ยืนยัน')).map(h => `[${new Date(h.timestamp).toLocaleString('th-TH')}] ${h.action} (by ${h.user || 'N/A'})`).join('; '); const row = [ vin, status, findLastStatus('NGAlloyWheelFR'), findLastStatus('NGAlloyWheelFL'), findLastStatus('NGAlloyWheelRR'), findLastStatus('NGAlloyWheelRL'), findLastAction('NGAlloyWheelFR'), findLastAction('NGAlloyWheelFL'), findLastAction('NGAlloyWheelRR'), findLastAction('NGAlloyWheelRL'), adminActions || 'N/A' ]; excelData.push(row); } const ws = XLSX.utils.aoa_to_sheet(excelData); ws['!cols'] = [ { wch: 20 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 60 }, { wch: 60 }, { wch: 60 }, { wch: 60 }, { wch: 60 } ]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sequence Report"); const excelOutput = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }); zip.file("Sequence_Report.xlsx", excelOutput); for (const item of currentFilteredSequenceItems) { const vin = item.vin; const history = item.history || []; const vinFolder = zip.folder(vin); const beforeFolder = vinFolder.folder("ก่อนเปลี่ยน"); const afterFolder = vinFolder.folder("หลังเปลี่ยน"); const beforeImageUrls = new Set(); const afterImageUrls = new Set(); history.forEach(h => { if (h.imagesBefore) h.imagesBefore.forEach(img => beforeImageUrls.add(img.url)); if (h.imagesAfter) h.imagesAfter.forEach(img => afterImageUrls.add(img.url)); }); for (const url of beforeImageUrls) { try { const response = await fetch(url); if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`); const blob = await response.blob(); const filename = url.substring(url.lastIndexOf('%2F') + 3, url.lastIndexOf('?')).replace('before_', ''); beforeFolder.file(filename, blob); } catch (imgError) { console.error(`Failed to fetch image ${url} for VIN ${vin} (Before):`, imgError); } } for (const url of afterImageUrls) { try { const response = await fetch(url); if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`); const blob = await response.blob(); const filename = url.substring(url.lastIndexOf('%2F') + 3, url.lastIndexOf('?')).replace('after_', ''); afterFolder.file(filename, blob); } catch (imgError) { console.error(`Failed to fetch image ${url} for VIN ${vin} (After):`, imgError); } } } const zipBlob = await zip.generateAsync({ type: "blob" }); const dateSuffixStart = sequenceDateStart.value || 'All'; const dateSuffixEnd = sequenceDateEnd.value || 'Time'; saveAs(zipBlob, `Sequence_Export_All_${dateSuffixStart}_to_${dateSuffixEnd}.zip`); } catch (error) { console.error("Failed to export ZIP:", error); alert("เกิดข้อผิดพลาดในการสร้างไฟล์ ZIP: " + error.message); } finally { exportZipButton.disabled = false; exportZipButton.innerHTML = ` <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg> Export All (ZIP) `; }
+        }
+
+        initializeAppUI(); 
+
+    </script>
+</body>
+</html>
+
