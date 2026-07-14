@@ -1,3 +1,240 @@
+
+Cloud
+Claude finished the response
+Uploaded image
+แท็บแรกเอาออกให้หน่อยครับ เหลือไว้แท็บ 2 
+และเพิ่มการ export excel พร้อมรูปภาพให้หน่อยครับ
+
+Now update the table row to add the closed class and remove the trash button:
+
+
+Edited a file
+Edited a file
+รับทราบครับ มีคำขอใหม่เพิ่ม 2 อย่าง (เอาแท็บแรกออก + Export Excel พร้อมรูป) เดี๋ยวจัดการต่อ ขอทำส่วนที่ค้างให้เสร็จก่อน แล้วมีจุดนึงที่อยากเช็กให้ชัดเรื่องแท็บ
+
+ก่อนอื่นเก็บงานสถานะ "ปิดเคส" + ย้ายปุ่มลบให้เสร็จ — จัดการปุ่มลบในการ์ดมือถือและตาราง:
+
+
+Read 2 files, edited 2 files
+Read 2 files, edited 2 files
+Now the mobile card actions — remove the trash button there too:
+
+
+Read a file, edited a file
+Read a file, edited a file
+Now wire the delete button show/hide in openForm/editClaim and add deleteCurrent():
+
+
+Edited 2 files
+Edited 2 files
+งานสถานะ "ปิดเคส" และย้ายปุ่มลบเสร็จแล้ว ก่อนไปต่อเรื่องแท็บ ขอเช็กให้ชัดสักนิด เพราะ "เอาแท็บแรกออก เหลือแท็บ 2" ถ้าทำตรงตัวจะเหลือแต่หน้าวางข้อความ (ไม่เห็นรายการ/แดชบอร์ด) ซึ่งอาจไม่ใช่สิ่งที่ต้องการ
+
+เรื่องแท็บ อยากได้แบบไหนครับ?
+หน้าแรกเหลือแต่รายการ อย่างเดียว ย้ายการ์ดไปไว้แท็บที่ 2
+เข้าใจแล้วครับ: หน้าแรกให้เหลือ "รายการ" ล้วนๆ แล้วย้ายการ์ดแดชบอร์ด (+สรุป/เลือกเดือน) ไปรวมกับแท็บที่ 2 จัดโครงสร้างแท็บใหม่ก่อน
+
+
+Read a file, edited a file
+Read a file, edited a file
+Now add a cardFilter helper that jumps to the list tab when a dashboard card is clicked, and point the cards at it:
+
+
+Edited a file, ran a command
+Edited a file, ran a command
+Dashboard cards now jump to the list when clicked. Now the Excel-with-photos export. Add the ExcelJS library:
+
+
+Edited a file
+Edited a file
+Now change the header button and add the Excel export function. First the button:
+
+
+Edited a file
+Edited a file
+Now add the exportExcelPhotos() function next to exportCSV:
+
+
+Edited a file
+Edited a file
+Let me verify the ExcelJS image-embedding logic works by testing it in Node (same base64 handling and placement):
+
+
+Ran a command
+Ran a command
+ExcelJS ฝังรูปได้จริง (มี xl/media/image*.png ในไฟล์) — ยืนยันแล้ว ตอนนี้ทดสอบแอปทั้งหมดในเบราว์เซอร์: แท็บใหม่, สถานะปิดเคส, ปุ่มลบในหน้าแก้ไข, คลิกการ์ด
+
+
+Ran a command
+Ran a command
+ทุกอย่างผ่านหมด ไม่มี error ขอทดสอบการ export Excel จริงแบบ end-to-end (โหลด ExcelJS จากในเครื่องแทน CDN ที่ถูกบล็อก) พร้อมรูปจริง แล้วถ่ายภาพ 2 แท็บ
+
+
+Ran 3 commands
+Ran 3 commands
+Excel export ทำงานครบ: ได้ไฟล์ .xlsx มี 2 ชีต (เคสเครม + สรุป) และฝังรูปครบ 6 รูป ดูภาพ 2 แท็บ
+
+
+Read 2 files
+Read 2 files
+ทั้ง 2 แท็บทำงานถูกต้องครบ ส่งไฟล์ให้แล้ว (อัปเดตทั้งไฟล์หลักและ index.html สำหรับดีพลอย Cloudflare ใหม่)
+
+
+Ran a command, used a tool
+Ran a command, used a tool
+อัปเดตครบทุกอย่างแล้วครับ ✅ (ทดสอบในเบราว์เซอร์แล้ว ไม่มี error และ Excel export ฝังรูปได้จริง)
+
+1. เอาแท็บแรกออก → เหลือ 2 แท็บใหม่
+
+📋 รายการทั้งหมด (หน้าแรก) = เหลือแต่รายการล้วนๆ (ค้นหา + ตัวกรอง + ตาราง) ไม่มีการ์ดมากวน
+📊 แดชบอร์ด + วางข้อความ = ย้ายการ์ดสรุปทั้งหมด (ยอดเครม/จ่าย/Pending/Acc/Reject/ปิดเคส) + เลือกเดือน/สรุปทั้งปี + ช่องวางข้อความ มารวมไว้ที่นี่
+โบนัส: คลิกการ์ดใบไหน จะเด้งกลับไปหน้ารายการพร้อมกรองให้อัตโนมัติ
+2. เพิ่มสถานะ "ปิดเคส"
+
+เพิ่มเป็นตัวเลือกสถานะที่ 4 (สีเทา) พร้อมการ์ดนับจำนวน + ชิปกรอง
+เคสที่ปิดแล้ว แถวจะเป็นสีเทาทั้งแถว และ เลื่อนไปอยู่ล่างสุด ของรายการอัตโนมัติ
+3. ย้ายปุ่มลบ (กันกดผิด)
+
+เอา 🗑️ ออกจากแถวแล้ว เหลือแต่ปุ่มปากกา ✏️
+ปุ่ม 🗑️ ลบเคสนี้ ย้ายเข้าไปอยู่ในหน้าแก้ไข (มุมซ้ายล่าง) โผล่เฉพาะตอนแก้ไขเคสเดิม ไม่โผล่ตอนเพิ่มใหม่ ยังมีถามยืนยันก่อนลบ
+4. Export Excel พร้อมรูปภาพ
+
+ปุ่มใหม่ 📊 Excel (พร้อมรูป) สร้างไฟล์ .xlsx จริง (ไม่ใช่ CSV) มี 2 ชีต: ชีต เคสเครม (ทุกคอลัมน์ + ฝังรูปแผลจริงลงในเซลล์ แต่ละรูปหนึ่งคอลัมน์) และชีต สรุป (ยอดเครม/จ่าย/คงเหลือ + จำนวนแต่ละสถานะ) — เปิดใน Excel เห็นรูปในตารางเลย
+ปุ่ม CSV เดิมยังอยู่ (ไว้เปิดเร็วๆ ไม่มีรูป)
+ขั้นตอนถัดไปถ้าจะขึ้นเว็บ: อัปโหลดไฟล์ index.html ที่เพิ่งส่งให้ ทับใน Cloudflare Pages (Create deployment → ลากไฟล์ → Deploy) เว็บจะอัปเดตเป็นเวอร์ชันนี้
+
+มีจุดไหนอยากปรับอีกไหมครับ เช่น อยากให้ปิดเคสแล้วล็อกไม่ให้แก้ไข หรือให้ Excel ใส่รูปหลายรูปเรียงในเซลล์เดียวแทนแยกคอลัมน์
+
+
+Index
+Code · HTML 
+มองในมุมมือถือแล้ว Remark หาย แยกบรรทัดให้หน่อยครับ
+
+จริงด้วยครับ — การ์ดมุมมองมือถือไม่ได้แสดงหมายเหตุ (Remark) เลย ผมจะเพิ่มให้ขึ้นบรรทัดใหม่ พร้อมเลขที่เอกสารด้วย ขอดูโค้ดการ์ดมือถือก่อน
+
+
+Read a file, edited a file
+Read a file, edited a file
+Now add the mc-note styling. Let me find the mobile card CSS:
+
+
+Searched code, edited a file
+Searched code, edited a file
+เพิ่มหมายเหตุ + เลขที่เอกสารในการ์ดมือถือแล้ว (ขึ้นบรรทัดใหม่ และรองรับข้อความหลายบรรทัด) ขอถ่ายภาพมุมมือถือยืนยัน
+
+
+Ran a command, read a file
+Ran a command, read a file
+มุมมือถือแสดงหมายเหตุครบแล้วครับ — อยู่ในกล่องแยกบรรทัดชัดเจน (📝) และรองรับหมายเหตุหลายบรรทัด รวมถึง defect ที่เป็นข้อ 1. 2. ก็ขึ้นบรรทัดใหม่ให้อ่านง่าย ส่งไฟล์อัปเดตให้แล้ว
+
+
+Ran a command, used a tool
+Ran a command, used a tool
+แก้ให้แล้วครับ ✅ ในมุมมองมือถือ ตอนนี้แต่ละเคสจะแสดง:
+
+หมายเหตุ (Remark) ในกล่องแยก มีไอคอน 📝 ขึ้นบรรทัดใหม่ชัดเจน และถ้าหมายเหตุมีหลายบรรทัดก็จะแยกบรรทัดตามจริง
+เลขที่เอกสาร (เช่น CLM-2026-001) เพิ่มให้แสดงด้วย
+รายละเอียด defect ที่เป็นข้อ 1. 2. 3. ก็จะขึ้นบรรทัดใหม่แต่ละข้อ อ่านง่ายขึ้น
+(เดิมการ์ดมือถือไม่ได้ดึงหมายเหตุมาแสดงเลย เลยหายไปทั้งหมด ตอนนี้เพิ่มเข้าไปแล้ว)
+
+ไฟล์ index.html ล่าสุดส่งให้แล้ว อัปโหลดทับใน Cloudflare Pages เพื่อดีพลอยเวอร์ชันนี้ได้เลยครับ มีอะไรให้ปรับเพิ่มอีกไหม
+
+
+Index
+Code · HTML 
+Uploaded image
+แท็บแรกซ่อนให้หน่อยครับ เห็นแค่แท็บ 2  
+เนื่องจากกินพื้นที่ในแท็บแรก
+
+เข้าใจแล้วครับ — แถบแท็บสองปุ่มเต็มความกว้างมันกินพื้นที่ ผมจะยุบเหลือปุ่มสลับเล็กๆ ปุ่มเดียว โดยให้ "รายการทั้งหมด" เป็นหน้าหลักที่เห็นตลอด และมีปุ่มเล็กไว้เปิด "แดชบอร์ด + วางข้อความ" เมื่อต้องการ (ประหยัดพื้นที่สุด)
+
+
+Edited 2 files
+Edited 2 files
+Now update the tab CSS to the compact toggle style, and sync the label at init:
+
+
+Edited 2 files
+Edited 2 files
+ปรับเป็นปุ่มสลับปุ่มเดียวแล้ว ขอทดสอบและถ่ายภาพทั้งมือถือและเดสก์ท็อป
+
+
+Ran a command, read a file
+Ran a command, read a file
+เยี่ยม ทำงานได้ตามต้องการ — หน้าแรกเป็น "รายการทั้งหมด" เต็มพื้นที่ เหลือแค่ปุ่มเล็ก "📊 แดชบอร์ด + วางข้อความ" มุมขวา ประหยัดพื้นที่กว่าเดิมมาก ส่งไฟล์ให้แล้ว
+
+
+Ran a command, used a tool
+Ran a command, used a tool
+ปรับให้แล้วครับ ✅
+
+แทนที่แถบแท็บสองปุ่มเต็มความกว้าง (ที่กินพื้นที่) ด้วย ปุ่มสลับเล็กๆ ปุ่มเดียว มุมขวา:
+
+หน้าแรก = รายการทั้งหมด แสดงเต็มพื้นที่ทันที ไม่มีแถบแท็บมาเบียด
+มุมขวามีปุ่มเล็ก "📊 แดชบอร์ด + วางข้อความ" กดเปิดเมื่อต้องการดูสรุป/วางข้อความ
+พออยู่ในหน้าแดชบอร์ด ปุ่มจะเปลี่ยนเป็น "← 📋 กลับไปรายการทั้งหมด"
+คลิกการ์ดในแดชบอร์ดก็เด้งกลับมาหน้ารายการพร้อมกรองให้เหมือนเดิม
+ทดสอบทั้งมือถือและเดสก์ท็อปแล้ว ไม่มี error ครับ ไฟล์ index.html ล่าสุดส่งให้แล้ว อัปโหลดทับใน Cloudflare Pages เพื่อดีพลอยเวอร์ชันนี้ได้เลย
+
+เห็นมุมซ้ายบนขึ้น 🔴 เชื่อมต่อคลาวด์ไม่ได้ อยู่นะครับ — อันนี้แปลว่าตอนเปิดจากเครื่องนี้ยังต่อ Supabase ไม่ได้ (อาจเป็นเน็ต หรือยังไม่ได้เปิดหน้าเวอร์ชันที่รัน SQL แล้ว) ถ้าอยากให้ช่วยเช็กจุดนี้ด้วยบอกได้ครับ
+
+
+Index
+Code · HTML 
+Uploaded image
+ซิ่งค์ นำเข้าข้อมูล สำรองข้อมูล excel  พร้อมรูป CSV  เพิ่มเคส ย้ายไปไว้หน้าที่ 2 ให้หน่อยครับ 
+เพิ่มพื้นที่หน้าแรก
+
+เข้าใจแล้วครับ — ย้ายปุ่มทั้งหมด (ซิงก์, นำเข้า, สำรอง, Excel, CSV, เพิ่มเคส) ออกจากหัวไปไว้ในหน้าที่ 2 หน้าแรกจะเหลือแค่รายการ ได้พื้นที่เต็มที่ จัดการเลย
+
+
+Edited a file
+Edited a file
+Now add the action bar at the top of tab 2 (dashboard + paste):
+
+
+Edited a file
+Edited a file
+Now add the action-bar CSS:
+
+
+Edited a file
+Edited a file
+ทดสอบและถ่ายภาพหน้าแรก (มือถือ) กับหน้า 2
+
+
+Ran a command, read a file
+Ran a command, read a file
+หน้าแรกโล่งขึ้นมากแล้ว ตรวจหน้า 2 ว่าปุ่มไปอยู่ครบ
+
+
+Read a file
+Read a file
+ครบแล้วครับ ปุ่มทั้งหมดย้ายมาอยู่หน้า 2 เรียบร้อย ส่งไฟล์อัปเดตให้
+
+
+Ran a command, used a tool
+Ran a command, used a tool
+ย้ายให้แล้วครับ ✅
+
+หน้าแรก (รายการทั้งหมด) — ตอนนี้เหลือแค่โลโก้ + สถานะคลาวด์ + ปุ่มเล็ก "📊 แดชบอร์ด + วางข้อความ" + ช่องค้นหา + ตัวกรอง + รายการ โล่งขึ้นเยอะ ได้พื้นที่แสดงรายการเต็มที่
+
+หน้า 2 (แดชบอร์ด + วางข้อความ) — ปุ่มทั้งหมดมารวมอยู่ในแถบด้านบน: ＋ เพิ่มเคสเครม, 🔄 ซิงก์, ⬆️ นำเข้าข้อมูล, 💾 สำรอง (JSON), 📊 Excel (พร้อมรูป), 📄 CSV ตามด้วยสรุป/แดชบอร์ด/วางข้อความ
+
+ทดสอบทั้งมือถือและเดสก์ท็อปแล้ว ไม่มี error ครับ ไฟล์ index.html ล่าสุดส่งให้แล้ว อัปโหลดทับใน Cloudflare Pages เพื่อดีพลอยเวอร์ชันนี้ได้เลย
+
+จุดเดียวที่อยากชวนสังเกต: การจะเพิ่มเคสหรือ export ตอนนี้ต้องกดไปหน้า 2 ก่อน ถ้ารู้สึกว่าปุ่ม "＋ เพิ่มเคสเครม" ควรอยู่หน้าแรกด้วย (เช่นทำเป็นปุ่มลอยมุมล่างขวา) บอกได้ครับ เดี๋ยวจัดให้
+
+
+Index
+Code · HTML 
+
+
+
+
+Claude is AI and can make mistakes. Please double-check responses. Give us feedback
+
+
+Index · HTML
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -23,6 +260,7 @@
   --pending:#e08a00;
   --acc:#0e9d6c;
   --reject:#e13a4d;
+  --closed:#7c869c;
   --radius:16px;
   --shadow:0 14px 40px -14px rgba(20,30,60,.26);
 }
@@ -42,7 +280,7 @@ body{
 h1,h2,h3,.disp{font-family:'Prompt',sans-serif}
 .mono{font-family:'Space Grotesk',monospace}
 .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
-
+ 
 /* Header */
 header{
   position:sticky;top:0;z-index:40;
@@ -65,7 +303,7 @@ header{
 .cloud-status.on{color:var(--acc);border-color:rgba(14,157,108,.4);background:rgba(14,157,108,.08)}
 .cloud-status.off{color:var(--pending);border-color:rgba(224,138,0,.4);background:rgba(224,138,0,.08)}
 .cloud-status.err{color:var(--reject);border-color:rgba(225,58,77,.4);background:rgba(225,58,77,.08)}
-
+ 
 /* Buttons */
 .btn{
   font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
@@ -81,9 +319,9 @@ header{
 .btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
 .btn.danger{color:var(--reject);border-color:rgba(255,107,122,.35)}
 .btn.danger:hover{background:rgba(255,107,122,.12)}
-
+ 
 /* Stat cards */
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:26px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:26px 0 8px}
 .stat{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   padding:18px;position:relative;overflow:hidden;transition:transform .15s,border-color .2s;
@@ -99,13 +337,13 @@ header{
 .stat.pending .val{color:var(--pending)}
 .stat.acc .val{color:var(--acc)}
 .stat.reject .val{color:var(--reject)}
-
+ 
 /* Sections */
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:20px}
 .card h2{font-size:16px;font-weight:600;display:flex;align-items:center;gap:9px;margin-bottom:4px}
 .card .hint{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6}
 .section-icon{font-size:18px}
-
+ 
 /* Paste box */
 .paste-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:stretch}
 textarea.paste{
@@ -121,7 +359,7 @@ textarea.paste:focus{outline:none;border-color:var(--accent)}
 .pp-item .pp-dealer{color:var(--text);font-weight:600;margin:3px 0}
 .pp-item .pp-defect{color:var(--muted);line-height:1.55}
 .pp-item .pp-tag{display:inline-block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-right:6px}
-
+ 
 /* Toolbar */
 .toolbar{display:flex;gap:11px;align-items:center;flex-wrap:wrap;margin-top:22px;margin-bottom:2px}
 .search{flex:1;min-width:220px;position:relative}
@@ -140,7 +378,7 @@ textarea.paste:focus{outline:none;border-color:var(--accent)}
 .chip:hover{color:var(--text);border-color:var(--line-strong)}
 .chip.active{background:var(--text);color:#fff;border-color:var(--text)}
 .chip .cnt{font-family:'Space Grotesk',monospace;opacity:.75;font-size:12px}
-
+ 
 /* Table */
 .table-wrap{margin-top:16px;overflow-x:auto;border:1px solid var(--line);border-radius:14px}
 table{width:100%;border-collapse:collapse;min-width:900px}
@@ -168,17 +406,29 @@ tbody tr:last-child td{border-bottom:none}
 .badge.acc .bd{background:var(--acc)}
 .badge.reject{background:rgba(255,107,122,.14);color:var(--reject)}
 .badge.reject .bd{background:var(--reject)}
+.badge.closed{background:rgba(124,134,156,.16);color:var(--closed)}
+.badge.closed .bd{background:var(--closed)}
+/* closed rows: gray out + push visual weight down */
+tbody tr.row-closed{background:rgba(124,134,156,.07)}
+tbody tr.row-closed:hover{background:rgba(124,134,156,.12)}
+tbody tr.row-closed td{color:var(--faint)}
+tbody tr.row-closed .c-vin{color:var(--closed)}
+tbody tr.row-closed .c-amt{opacity:.7}
+tbody tr.row-closed .c-dealer{color:var(--muted)}
+.mcard.closed{background:rgba(124,134,156,.08);border-color:rgba(124,134,156,.25)}
+.mcard.closed .mc-dealer,.mcard.closed .mc-vin{color:var(--muted)}
+.age.done{background:rgba(124,134,156,.14);color:var(--closed)}
 .row-actions{display:flex;gap:6px;white-space:nowrap}
 .icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:grid;place-items:center;font-size:14px;transition:.15s}
 .icon-btn:hover{color:var(--text);background:rgba(0,0,0,.05)}
 .icon-btn.del:hover{color:var(--reject);border-color:rgba(255,107,122,.4)}
-
+ 
 /* Empty state */
 .empty{text-align:center;padding:56px 20px;color:var(--muted)}
 .empty .em{font-size:52px;margin-bottom:14px;opacity:.55}
 .empty h3{font-size:17px;color:var(--text);margin-bottom:6px}
 .empty p{font-size:14px;line-height:1.6}
-
+ 
 /* Modal */
 .overlay{position:fixed;inset:0;background:rgba(4,7,16,.72);backdrop-filter:blur(6px);z-index:80;display:none;align-items:flex-start;justify-content:center;padding:34px 16px;overflow-y:auto}
 .overlay.show{display:flex}
@@ -211,7 +461,8 @@ tbody tr:last-child td{border-bottom:none}
 .status-pick input[value=pending]:checked+.opt{background:rgba(255,178,62,.16);border-color:var(--pending);color:var(--pending)}
 .status-pick input[value=acc]:checked+.opt{background:rgba(51,214,159,.16);border-color:var(--acc);color:var(--acc)}
 .status-pick input[value=reject]:checked+.opt{background:rgba(255,107,122,.16);border-color:var(--reject);color:var(--reject)}
-
+.status-pick input[value=closed]:checked+.opt{background:rgba(124,134,156,.18);border-color:var(--closed);color:var(--closed)}
+ 
 /* Photo uploader */
 .photo-zone{border:1.5px dashed var(--line-strong);border-radius:13px;padding:15px;transition:border-color .2s,background .2s}
 .photo-zone.drag{border-color:var(--accent);background:rgba(255,178,62,.06)}
@@ -226,29 +477,32 @@ tbody tr:last-child td{border-bottom:none}
 .add-photo:hover{border-color:var(--accent);color:var(--accent)}
 .add-photo .plus{font-size:22px}
 .modal-ft{display:flex;justify-content:flex-end;gap:10px;padding:18px 22px;border-top:1px solid var(--line)}
-
+ 
 /* Lightbox */
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:120;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px}
 .lightbox.show{display:flex}
 .lightbox img{max-width:92vw;max-height:78vh;border-radius:12px;box-shadow:var(--shadow)}
 .lb-nav{display:flex;gap:12px;align-items:center}
 .lb-close{position:absolute;top:20px;right:22px}
-
+ 
 /* Toast */
 .toast-wrap{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:9px;align-items:center}
 .toast{background:var(--panel-solid);border:1px solid var(--line-strong);border-left:3px solid var(--accent);border-radius:11px;padding:12px 18px;font-size:14px;box-shadow:var(--shadow);animation:slideUp .3s ease;display:flex;align-items:center;gap:9px}
 .toast.ok{border-left-color:var(--acc)}
 .toast.err{border-left-color:var(--reject)}
 @keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-
-/* Tabs */
-.tabs{display:flex;gap:6px;margin:24px 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px}
-.tab{flex:1;font-family:'Prompt',sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);padding:12px 16px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s}
-.tab:hover{color:var(--text);background:rgba(0,0,0,.03)}
-.tab.active{background:var(--text);color:#fff;box-shadow:0 6px 16px -8px rgba(20,30,60,.4)}
+ 
+/* Action bar (in tab 2) */
+.action-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.action-bar .btn.primary{margin-right:6px}
+ 
+/* Compact view toggle */
+.view-toggle-row{display:flex;justify-content:flex-end;margin:22px 0 0}
+.view-toggle{font-family:'Prompt',sans-serif;font-size:14px;font-weight:600;color:var(--text);background:var(--panel);border:1px solid var(--line-strong);gap:8px}
+.view-toggle:hover{background:rgba(0,0,0,.04);border-color:var(--accent);color:var(--accent)}
 .tab-panel{animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
+ 
 /* Period bar */
 .period-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px}
 .pb-left{display:flex;align-items:center;gap:10px}
@@ -262,7 +516,7 @@ tbody tr:last-child td{border-bottom:none}
 .pb-year .v.claim{color:var(--accent)}
 .pb-year .v.paid{color:var(--acc)}
 .pb-year .v.cnt{color:var(--text)}
-
+ 
 /* Clickable stat cards */
 .stat.clickable{cursor:pointer}
 .stat.clickable::after{content:"";position:absolute;inset:0;border-radius:var(--radius);border:2px solid transparent;transition:border-color .18s;pointer-events:none}
@@ -270,17 +524,20 @@ tbody tr:last-child td{border-bottom:none}
 .stat.sel::after{border-color:var(--accent)}
 .stat .tap{position:absolute;bottom:11px;right:13px;font-size:11px;color:var(--faint);opacity:0;transition:.18s}
 .stat.clickable:hover .tap{opacity:1}
-
+ 
 /* Age pill */
 .age{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:4px;font-family:'Noto Sans Thai',sans-serif}
 .age.fresh{background:rgba(14,157,108,.12);color:var(--acc)}
 .age.warn{background:rgba(224,138,0,.14);color:var(--pending)}
 .age.old{background:rgba(225,58,77,.12);color:var(--reject)}
-
+ 
 .mobile-cards{display:none}
 footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;line-height:1.7}
-
-@media(max-width:980px){
+ 
+@media(max-width:1160px){
+  .stats{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:720px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .stat.money{grid-column:1/-1}
 }
@@ -299,7 +556,8 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
 .mcard .mc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
 .mcard .mc-vin{font-family:'Space Grotesk',monospace;color:var(--accent2);font-weight:600;font-size:13px}
 .mcard .mc-dealer{font-weight:600;font-size:14px;margin:2px 0 8px}
-.mcard .mc-defect{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:10px}
+.mcard .mc-defect{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:8px;white-space:pre-line}
+.mcard .mc-note{color:var(--faint);font-size:12.5px;line-height:1.5;margin-bottom:10px;padding:8px 10px;background:rgba(0,0,0,.03);border-radius:9px;border-left:3px solid var(--line-strong);white-space:pre-line}
 .mcard .mc-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
 .mcard .mc-amt{font-family:'Space Grotesk',monospace;font-weight:600}
 .mcard .mc-actions{display:flex;gap:6px;margin-top:11px}
@@ -307,7 +565,7 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
 </style>
 </head>
 <body>
-
+ 
 <header>
   <div class="hdr">
     <div class="logo">
@@ -318,27 +576,45 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
       </div>
       <span class="cloud-status" id="cloudStatus" title="สถานะการเชื่อมต่อคลาวด์">⚪ กำลังเชื่อมต่อ…</span>
     </div>
-    <div class="hdr-actions">
+  </div>
+</header>
+ 
+<div class="wrap">
+ 
+  <!-- Compact view toggle (saves space vs full tab bar) -->
+  <div class="view-toggle-row">
+    <button class="btn view-toggle" id="viewToggle" onclick="toggleView()">📊 แดชบอร์ด + วางข้อความ</button>
+  </div>
+ 
+  <!-- TAB 1: LIST ONLY -->
+  <div class="tab-panel" id="tab-list">
+    <!-- Toolbar -->
+    <div class="toolbar" style="margin-top:20px">
+      <div class="search">
+        <span class="si">🔍</span>
+        <input id="searchInput" placeholder="ค้นหา เลขวิน / ดีลเลอร์ / defect…" oninput="render()">
+      </div>
+      <div class="filters" id="filters"></div>
+    </div>
+ 
+    <!-- Table -->
+    <div class="table-wrap" id="tableWrap"></div>
+    <div class="mobile-cards" id="mobileCards"></div>
+  </div>
+ 
+  <!-- TAB 2: DASHBOARD + PASTE -->
+  <div class="tab-panel" id="tab-paste" style="display:none">
+ 
+    <!-- Action buttons (moved here from header to free up space on the list) -->
+    <div class="action-bar">
+      <button class="btn primary" onclick="openForm()">＋ เพิ่มเคสเครม</button>
       <button class="btn ghost sm" onclick="syncFromCloud(true)" title="ดึงข้อมูลล่าสุดจากคลาวด์">🔄 ซิงก์</button>
       <button class="btn ghost sm" onclick="doImport()">⬆️ นำเข้าข้อมูล</button>
       <button class="btn ghost sm" onclick="exportJSON()">💾 สำรอง (JSON)</button>
-      <button class="btn ghost sm" onclick="exportCSV()">📊 Export Excel/CSV</button>
-      <button class="btn primary" onclick="openForm()">＋ เพิ่มเคสเครม</button>
+      <button class="btn ghost sm" onclick="exportExcelPhotos()">📊 Excel (พร้อมรูป)</button>
+      <button class="btn ghost sm" onclick="exportCSV()">📄 CSV</button>
     </div>
-  </div>
-</header>
-
-<div class="wrap">
-
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab active" data-tab="list" onclick="switchTab('list')">📋 รายการทั้งหมด</button>
-    <button class="tab" data-tab="paste" onclick="switchTab('paste')">✨ วางข้อความแยกคอลัมน์อัตโนมัติ</button>
-  </div>
-
-  <!-- TAB 1: LIST -->
-  <div class="tab-panel" id="tab-list">
-
+ 
     <!-- Period selector + year summary -->
     <div class="period-bar">
       <div class="pb-left">
@@ -347,26 +623,10 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
       </div>
       <div class="pb-right" id="yearSummary"></div>
     </div>
-
-    <!-- Dashboard -->
+ 
+    <!-- Dashboard cards -->
     <div class="stats" id="stats"></div>
-
-    <!-- Toolbar -->
-    <div class="toolbar">
-      <div class="search">
-        <span class="si">🔍</span>
-        <input id="searchInput" placeholder="ค้นหา เลขวิน / ดีลเลอร์ / defect…" oninput="render()">
-      </div>
-      <div class="filters" id="filters"></div>
-    </div>
-
-    <!-- Table -->
-    <div class="table-wrap" id="tableWrap"></div>
-    <div class="mobile-cards" id="mobileCards"></div>
-  </div>
-
-  <!-- TAB 2: PASTE -->
-  <div class="tab-panel" id="tab-paste" style="display:none">
+ 
     <div class="card">
       <h2><span class="section-icon">✨</span> วางข้อความ แยกคอลัมน์อัตโนมัติ</h2>
       <p class="hint">วางข้อความรูปแบบ <b>เลขวิน [เว้นวรรค] ชื่อดีลเลอร์ [เว้นวรรค] 1. defect , 2. defect …</b> ระบบจะแยก เลขวิน / ดีลเลอร์ / รายละเอียด defect ให้อัตโนมัติ · วางได้หลายบรรทัด (1 บรรทัด = 1 เคส)</p>
@@ -381,13 +641,13 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
       <div class="preview-parsed" id="parsedPreview"></div>
     </div>
   </div>
-
+ 
   <footer>
     ข้อมูลทั้งหมดถูกบันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น (ไม่ส่งขึ้นเซิร์ฟเวอร์) · แนะนำให้กด “สำรอง (JSON)” เก็บไฟล์ไว้เป็นระยะ<br>
     สร้างโดย Claude · Car Claim Tracker v1.0
   </footer>
 </div>
-
+ 
 <!-- Add/Edit Modal -->
 <div class="overlay" id="formOverlay">
   <div class="modal">
@@ -424,6 +684,7 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
             <label><input type="radio" name="f_status" value="pending" checked><span class="opt"><span class="bd" style="width:8px;height:8px;border-radius:50%;background:var(--pending);display:inline-block"></span> Pending</span></label>
             <label><input type="radio" name="f_status" value="acc"><span class="opt"><span class="bd" style="width:8px;height:8px;border-radius:50%;background:var(--acc);display:inline-block"></span> Acc (อนุมัติ)</span></label>
             <label><input type="radio" name="f_status" value="reject"><span class="opt"><span class="bd" style="width:8px;height:8px;border-radius:50%;background:var(--reject);display:inline-block"></span> Reject</span></label>
+            <label><input type="radio" name="f_status" value="closed"><span class="opt"><span class="bd" style="width:8px;height:8px;border-radius:50%;background:var(--closed);display:inline-block"></span> ปิดเคส</span></label>
           </div>
         </div>
         <div class="field">
@@ -452,12 +713,13 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
       </div>
     </div>
     <div class="modal-ft">
+      <button class="btn danger" id="btnDelete" onclick="deleteCurrent()" style="margin-right:auto;display:none">🗑️ ลบเคสนี้</button>
       <button class="btn ghost" onclick="closeForm()">ยกเลิก</button>
       <button class="btn primary" onclick="saveClaim()">💾 บันทึกเคส</button>
     </div>
   </div>
 </div>
-
+ 
 <!-- Lightbox -->
 <div class="lightbox" id="lightbox">
   <button class="btn sm lb-close" onclick="closeLightbox()">✕ ปิด</button>
@@ -468,17 +730,18 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;margin-top:34px;lin
     <button class="btn sm" onclick="lbStep(1)">ถัดไป ›</button>
   </div>
 </div>
-
+ 
 <div class="toast-wrap" id="toastWrap"></div>
-
+ 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 /* ============ SUPABASE CONFIG ============ */
 const SUPABASE_URL = 'https://fnyrcjnvqefususmotes.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_65nTa8qdpR928lCegQoQqg_JIO7dHcP';
 let sb = null;            // supabase client
 let cloudReady = false;   // last cloud op succeeded
-
+ 
 function initCloud(){
   try{
     if(window.supabase && SUPABASE_URL && SUPABASE_KEY && !/YOUR_/.test(SUPABASE_KEY)){
@@ -550,7 +813,7 @@ async function cloudDelete(id){
     if(error) throw error;
   }catch(e){ setCloudStatus('err'); toast('ลบบนคลาวด์ไม่สำเร็จ: '+(e.message||e),'err'); console.warn(e); }
 }
-
+ 
 /* ============ STATE & STORAGE ============ */
 const STORE_KEY = 'carClaimTracker.v1';
 let claims = [];
@@ -558,7 +821,7 @@ let activeFilter = 'all';
 let periodFilter = 'all';   // 'all' or 'YYYY-MM'
 let formPhotos = [];        // photos being edited in the form
 let lbList = [], lbIndex = 0;
-
+ 
 const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const THAI_MONTHS_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 // label for a YYYY-MM key using Buddhist year (พ.ศ.)
@@ -574,12 +837,13 @@ function agePill(c){
   const d=daysSince(c.date);
   if(d===null) return '';
   const txt = d<=0 ? 'วันนี้' : ('เครมมา '+d+' วัน');
-  // color only matters for still-pending cases; settled ones stay neutral-fresh
+  // color only matters for still-pending cases; settled ones stay neutral
   let cls='fresh';
-  if(c.status==='pending'){ cls = d>30 ? 'old' : (d>14 ? 'warn' : 'fresh'); }
+  if(c.status==='closed'){ cls='done'; }
+  else if(c.status==='pending'){ cls = d>30 ? 'old' : (d>14 ? 'warn' : 'fresh'); }
   return `<span class="age ${cls}">⏱ ${txt}</span>`;
 }
-
+ 
 function load(){
   try{ const raw = localStorage.getItem(STORE_KEY); claims = raw ? JSON.parse(raw) : []; }
   catch(e){ claims = []; }
@@ -591,7 +855,7 @@ function save(){
 function cacheLocal(){ save(); }   // localStorage acts as offline cache/mirror
 function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function todayISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
-
+ 
 /* ============ MONEY & FORMAT ============ */
 const baht = n => '฿'+(Number(n)||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
 const bahtShort = n => {
@@ -600,7 +864,7 @@ const bahtShort = n => {
   return '฿'+n.toLocaleString('th-TH',{maximumFractionDigits:0});
 };
 const esc = s => (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
+ 
 /* ============ PARSER: text -> columns ============ */
 function parseLine(raw){
   let text = raw.trim().replace(/\s+/g,' ');
@@ -636,7 +900,7 @@ function parseLine(raw){
   }
   return { vin, dealer, defect };
 }
-
+ 
 function parsePaste(){
   const box = document.getElementById('pasteBox');
   const lines = box.value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
@@ -692,14 +956,19 @@ function fillSample(){
   parsePaste();
 }
 function clearPaste(){ document.getElementById('pasteBox').value=''; document.getElementById('parsedPreview').style.display='none'; }
-
-/* ============ TABS ============ */
+ 
+/* ============ VIEW TOGGLE ============ */
+let currentView='list';
 function switchTab(tab){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  currentView=tab;
   document.getElementById('tab-list').style.display  = tab==='list' ? '' : 'none';
   document.getElementById('tab-paste').style.display = tab==='paste'? '' : 'none';
+  const btn=document.getElementById('viewToggle');
+  if(btn) btn.innerHTML = tab==='list' ? '📊 แดชบอร์ด + วางข้อความ' : '← 📋 กลับไปรายการทั้งหมด';
+  window.scrollTo({top:0,behavior:'smooth'});
 }
-
+function toggleView(){ switchTab(currentView==='list'?'paste':'list'); }
+ 
 /* ============ PERIOD (month) ============ */
 function inPeriod(c){ return periodFilter==='all' ? true : (c.date||'').startsWith(periodFilter); }
 function buildPeriodOptions(){
@@ -717,63 +986,70 @@ function buildPeriodOptions(){
   periodFilter = sel.value;
 }
 function onPeriodChange(){ periodFilter=document.getElementById('periodSelect').value; render(); }
-
+ 
 /* ============ DASHBOARD ============ */
 function computeStats(scope){
   const list = scope||claims;
-  let totalClaim=0,totalPaid=0,p=0,a=0,r=0,paidCount=0;
+  let totalClaim=0,totalPaid=0,p=0,a=0,r=0,cl=0,paidCount=0;
   list.forEach(c=>{
     totalClaim += Number(c.claimAmount)||0;
     totalPaid  += Number(c.paidAmount)||0;
     if((Number(c.paidAmount)||0)>0) paidCount++;
-    if(c.status==='pending')p++; else if(c.status==='acc')a++; else if(c.status==='reject')r++;
+    if(c.status==='pending')p++; else if(c.status==='acc')a++; else if(c.status==='reject')r++; else if(c.status==='closed')cl++;
   });
-  return {totalClaim,totalPaid,p,a,r,paidCount,n:list.length};
+  return {totalClaim,totalPaid,p,a,r,cl,paidCount,n:list.length};
 }
 function scopedClaims(){ return claims.filter(inPeriod); }
-
+ 
 function renderStats(){
   const s=computeStats(scopedClaims());
   const suffix = periodFilter==='all' ? '' : ' · '+monthLabel(periodFilter);
   const sel = k => activeFilter===k ? ' sel' : '';
   document.getElementById('stats').innerHTML = `
-    <div class="stat money clickable${sel('all')}" onclick="setFilter('all')">
+    <div class="stat money clickable${sel('all')}" onclick="cardFilter('all')">
       <div class="glow" style="background:var(--accent)"></div>
       <div class="lbl"><span class="dot" style="background:var(--accent)"></span> ยอดเครมทั้งหมด</div>
       <div class="val">${baht(s.totalClaim)}</div>
       <div class="sub">รวม ${s.n} เคส${suffix}</div>
       <span class="tap">คลิกดูทั้งหมด →</span>
     </div>
-    <div class="stat paid clickable${sel('paid')}" onclick="setFilter('paid')">
+    <div class="stat paid clickable${sel('paid')}" onclick="cardFilter('paid')">
       <div class="glow" style="background:var(--acc)"></div>
       <div class="lbl"><span class="dot" style="background:var(--acc)"></span> จ่ายไปแล้ว</div>
       <div class="val">${baht(s.totalPaid)}</div>
       <div class="sub">คงเหลือ ${baht(Math.max(0,s.totalClaim-s.totalPaid))}</div>
       <span class="tap">คลิกดู ${s.paidCount} เคส →</span>
     </div>
-    <div class="stat pending clickable${sel('pending')}" onclick="setFilter('pending')">
+    <div class="stat pending clickable${sel('pending')}" onclick="cardFilter('pending')">
       <div class="glow" style="background:var(--pending)"></div>
       <div class="lbl"><span class="dot" style="background:var(--pending)"></span> Pending</div>
       <div class="val">${s.p}</div>
       <div class="sub">เคสรอดำเนินการ</div>
       <span class="tap">คลิกดูรายการ →</span>
     </div>
-    <div class="stat acc clickable${sel('acc')}" onclick="setFilter('acc')">
+    <div class="stat acc clickable${sel('acc')}" onclick="cardFilter('acc')">
       <div class="glow" style="background:var(--acc)"></div>
       <div class="lbl"><span class="dot" style="background:var(--acc)"></span> Acc (อนุมัติ)</div>
       <div class="val">${s.a}</div>
       <div class="sub">เคสอนุมัติแล้ว</div>
       <span class="tap">คลิกดูรายการ →</span>
     </div>
-    <div class="stat reject clickable${sel('reject')}" onclick="setFilter('reject')">
+    <div class="stat reject clickable${sel('reject')}" onclick="cardFilter('reject')">
       <div class="glow" style="background:var(--reject)"></div>
       <div class="lbl"><span class="dot" style="background:var(--reject)"></span> Reject</div>
       <div class="val">${s.r}</div>
       <div class="sub">เคสถูกปฏิเสธ</div>
       <span class="tap">คลิกดูรายการ →</span>
+    </div>
+    <div class="stat closed clickable${sel('closed')}" onclick="cardFilter('closed')">
+      <div class="glow" style="background:var(--closed)"></div>
+      <div class="lbl"><span class="dot" style="background:var(--closed)"></span> ปิดเคส</div>
+      <div class="val" style="color:var(--closed)">${s.cl}</div>
+      <div class="sub">เคสที่ปิดแล้ว</div>
+      <span class="tap">คลิกดูรายการ →</span>
     </div>`;
 }
-
+ 
 function renderYearSummary(){
   const el=document.getElementById('yearSummary');
   const year = periodFilter==='all' ? todayISO().slice(0,4) : periodFilter.slice(0,4);
@@ -793,7 +1069,7 @@ function renderYearSummary(){
     <div class="pb-year"><span class="k">รวมทั้งปี · ยอดเครม</span><span class="v claim">${baht(ys.totalClaim)}</span></div>
     <div class="pb-year"><span class="k">รวมทั้งปี · จ่ายจริง</span><span class="v paid">${baht(ys.totalPaid)}</span></div>`;
 }
-
+ 
 /* ============ FILTERS ============ */
 function renderFilters(){
   const s=computeStats(scopedClaims());
@@ -802,6 +1078,7 @@ function renderFilters(){
     {k:'pending',label:'Pending',c:s.p},
     {k:'acc',label:'Acc',c:s.a},
     {k:'reject',label:'Reject',c:s.r},
+    {k:'closed',label:'ปิดเคส',c:s.cl},
     {k:'paid',label:'จ่ายแล้ว',c:s.paidCount},
   ];
   document.getElementById('filters').innerHTML = defs.map(d=>
@@ -809,10 +1086,12 @@ function renderFilters(){
   ).join('');
 }
 function setFilter(k){ activeFilter=k; render(); }
-
+// clicking a dashboard card (in tab 2) filters AND jumps to the list tab
+function cardFilter(k){ activeFilter=k; switchTab('list'); render(); }
+ 
 /* ============ TABLE ============ */
 const statusBadge = st => {
-  const map={pending:['pending','Pending'],acc:['acc','Acc'],reject:['reject','Reject']};
+  const map={pending:['pending','Pending'],acc:['acc','Acc'],reject:['reject','Reject'],closed:['closed','ปิดเคส']};
   const [cls,lbl]=map[st]||map.pending;
   return `<span class="badge ${cls}"><span class="bd"></span>${lbl}</span>`;
 };
@@ -839,7 +1118,8 @@ function getFiltered(){
 function render(){
   buildPeriodOptions();
   renderStats(); renderYearSummary(); renderFilters();
-  const list=getFiltered();
+  // closed cases always sink to the bottom (stable sort keeps other order)
+  const list=getFiltered().sort((a,b)=>(a.status==='closed'?1:0)-(b.status==='closed'?1:0));
   const tw=document.getElementById('tableWrap');
   const mc=document.getElementById('mobileCards');
   if(!claims.length){
@@ -854,7 +1134,7 @@ function render(){
     <th>เลขวิน (VIN)</th><th>ดีลเลอร์</th><th>รายละเอียด Defect</th><th>รูปแผล</th>
     <th style="text-align:right">ยอดเครม</th><th style="text-align:right">จ่ายจริง</th><th>สถานะ</th><th></th>
   </tr></thead><tbody>${list.map(c=>`
-    <tr>
+    <tr class="${c.status==='closed'?'row-closed':''}">
       <td><span class="c-vin">${esc(c.vin)||'—'}</span>${c.ref?`<div style="font-size:11px;color:var(--faint);margin-top:4px">${esc(c.ref)}</div>`:''}${c.date?`<div style="font-size:11px;color:var(--faint);margin-top:2px">📅 ${esc(c.date)}</div>`:''}<div>${agePill(c)}</div></td>
       <td class="c-dealer">${esc(c.dealer)||'—'}</td>
       <td class="c-defect">${esc(c.defect)||'—'}${c.note?`<div style="font-size:12px;color:var(--faint);margin-top:5px">📝 ${esc(c.note)}</div>`:''}</td>
@@ -863,34 +1143,34 @@ function render(){
       <td class="c-amt" style="color:var(--acc)">${c.paidAmount?baht(c.paidAmount):'—'}</td>
       <td>${statusBadge(c.status)}</td>
       <td><div class="row-actions">
-        <button class="icon-btn" title="แก้ไข" onclick="editClaim('${c.id}')">✏️</button>
-        <button class="icon-btn del" title="ลบ" onclick="delClaim('${c.id}')">🗑️</button>
+        <button class="icon-btn" title="แก้ไข / ลบ" onclick="editClaim('${c.id}')">✏️</button>
       </div></td>
     </tr>`).join('')}</tbody></table>`;
-
+ 
   mc.innerHTML=list.map(c=>`
-    <div class="mcard">
+    <div class="mcard ${c.status==='closed'?'closed':''}">
       <div class="mc-top">
         <div>
           <div class="mc-vin">${esc(c.vin)||'—'}</div>
           <div class="mc-dealer">${esc(c.dealer)||'—'}</div>
+          ${c.ref?`<div style="font-size:11px;color:var(--faint);margin-top:2px">${esc(c.ref)}</div>`:''}
           <div style="margin-top:3px">${c.date?`<span style="font-size:11px;color:var(--faint)">📅 ${esc(c.date)}</span> `:''}${agePill(c)}</div>
         </div>
         ${statusBadge(c.status)}
       </div>
       <div class="mc-defect">${esc(c.defect)||'—'}</div>
+      ${c.note?`<div class="mc-note">📝 ${esc(c.note)}</div>`:''}
       ${c.photos&&c.photos.length?`<div class="thumbs" style="max-width:none;margin-bottom:10px">${c.photos.slice(0,5).map((s,i)=>`<img src="${s}" onclick="openLightbox('${c.id}',${i})">`).join('')}${c.photos.length>5?`<div class="more" onclick="openLightbox('${c.id}',5)">+${c.photos.length-5}</div>`:''}</div>`:''}
       <div class="mc-meta">
         <span>เครม: <span class="mc-amt" style="color:var(--accent)">${c.claimAmount?baht(c.claimAmount):'—'}</span></span>
         <span>จ่าย: <span class="mc-amt" style="color:var(--acc)">${c.paidAmount?baht(c.paidAmount):'—'}</span></span>
       </div>
       <div class="mc-actions">
-        <button class="btn ghost sm" style="flex:1;justify-content:center" onclick="editClaim('${c.id}')">✏️ แก้ไข</button>
-        <button class="btn ghost sm danger" onclick="delClaim('${c.id}')">🗑️</button>
+        <button class="btn ghost sm" style="flex:1;justify-content:center" onclick="editClaim('${c.id}')">✏️ แก้ไข / ลบ</button>
       </div>
     </div>`).join('');
 }
-
+ 
 /* ============ FORM ============ */
 function openForm(){
   document.getElementById('f_id').value='';
@@ -904,6 +1184,7 @@ function openForm(){
   document.getElementById('f_date').value=todayISO();
   document.querySelector('input[name=f_status][value=pending]').checked=true;
   document.getElementById('formTitle').textContent='เพิ่มเคสเครม';
+  document.getElementById('btnDelete').style.display='none';
   formPhotos=[];
   renderPhotos();
   document.getElementById('formOverlay').classList.add('show');
@@ -921,11 +1202,18 @@ function editClaim(id){
   document.getElementById('f_date').value=c.date||todayISO();
   (document.querySelector(`input[name=f_status][value=${c.status}]`)||document.querySelector('input[name=f_status][value=pending]')).checked=true;
   document.getElementById('formTitle').textContent='แก้ไขเคสเครม';
+  document.getElementById('btnDelete').style.display='inline-flex';
   formPhotos=[...(c.photos||[])];
   renderPhotos();
   document.getElementById('formOverlay').classList.add('show');
 }
 function closeForm(){ document.getElementById('formOverlay').classList.remove('show'); }
+function deleteCurrent(){
+  const id=document.getElementById('f_id').value;
+  if(!id) return;
+  delClaim(id);  // has its own confirm dialog
+  if(!claims.find(x=>x.id===id)) closeForm();  // close only if actually deleted
+}
 function saveClaim(){
   const vin=document.getElementById('f_vin').value.trim().toUpperCase();
   const dealer=document.getElementById('f_dealer').value.trim();
@@ -964,7 +1252,7 @@ function delClaim(id){
   cloudDelete(id);      // sync to Supabase
   toast('ลบเคสแล้ว','ok');
 }
-
+ 
 /* ============ PHOTOS ============ */
 function renderPhotos(){
   const grid=document.getElementById('photoGrid');
@@ -1013,7 +1301,7 @@ const pz=document.getElementById('photoZone');
 ['dragenter','dragover'].forEach(ev=>pz.addEventListener(ev,e=>{e.preventDefault();pz.classList.add('drag');}));
 ['dragleave','drop'].forEach(ev=>pz.addEventListener(ev,e=>{e.preventDefault();pz.classList.remove('drag');}));
 pz.addEventListener('drop',e=>{ if(e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
-
+ 
 /* ============ LIGHTBOX ============ */
 function openLightbox(claimId,start){ const c=claims.find(x=>x.id===claimId); if(!c) return; openLightboxRaw(c.photos,start); }
 function openLightboxRaw(list,start){ lbList=list; lbIndex=start||0; showLB(); document.getElementById('lightbox').classList.add('show'); }
@@ -1024,7 +1312,7 @@ function showLB(){
 }
 function lbStep(d){ lbIndex=(lbIndex+d+lbList.length)%lbList.length; showLB(); }
 function closeLightbox(){ document.getElementById('lightbox').classList.remove('show'); }
-
+ 
 /* ============ EXPORT / IMPORT ============ */
 function exportCSV(){
   if(!claims.length){ toast('ยังไม่มีข้อมูลให้ export','err'); return; }
@@ -1048,6 +1336,110 @@ function exportJSON(){
   const blob=new Blob([JSON.stringify(claims,null,2)],{type:'application/json'});
   downloadBlob(blob,`claim-backup-${todayISO()}.json`);
   toast('สำรองข้อมูลเป็นไฟล์ JSON แล้ว','ok');
+}
+// Export to real .xlsx with defect photos embedded (via ExcelJS)
+async function exportExcelPhotos(){
+  if(!claims.length){ toast('ยังไม่มีข้อมูลให้ export','err'); return; }
+  if(!window.ExcelJS){ toast('กำลังโหลดไลบรารี Excel… รอสักครู่แล้วลองใหม่','err'); return; }
+  toast('กำลังสร้างไฟล์ Excel พร้อมรูป… โปรดรอสักครู่','ok');
+  try{
+    const stMap={pending:'Pending',acc:'Acc',reject:'Reject',closed:'ปิดเคส'};
+    const rows=[...claims].sort((a,b)=>(a.status==='closed'?1:0)-(b.status==='closed'?1:0));
+    const maxPhotos=Math.min(10, rows.reduce((m,c)=>Math.max(m,(c.photos||[]).length),0));
+    const PH=70;              // photo cell size (px)
+    const PH_COL_W=11;        // photo column width
+    const wb=new ExcelJS.Workbook();
+    wb.creator='Car Claim Tracker';
+ 
+    // ---------- Sheet 1: เคสเครม ----------
+    const ws=wb.addWorksheet('เคสเครม',{views:[{state:'frozen',ySplit:1}]});
+    const cols=[
+      {header:'เลขวิน (VIN)',key:'vin',width:20},
+      {header:'ดีลเลอร์',key:'dealer',width:28},
+      {header:'รายละเอียด Defect',key:'defect',width:38},
+      {header:'ยอดเครม',key:'claim',width:13},
+      {header:'จ่ายจริง',key:'paid',width:13},
+      {header:'สถานะ',key:'status',width:11},
+      {header:'เลขที่เอกสาร',key:'ref',width:15},
+      {header:'วันที่',key:'date',width:13},
+      {header:'จำนวนวัน',key:'age',width:9},
+      {header:'หมายเหตุ',key:'note',width:22},
+    ];
+    for(let i=0;i<maxPhotos;i++) cols.push({header:'รูป '+(i+1),key:'p'+i,width:PH_COL_W});
+    ws.columns=cols;
+    const photoStart=10;     // zero-based col index where photos begin
+ 
+    // header styling
+    const hr=ws.getRow(1);
+    hr.height=24; hr.font={bold:true,color:{argb:'FFFFFFFF'},size:11};
+    hr.alignment={vertical:'middle',horizontal:'center',wrapText:true};
+    hr.eachCell(c=>{ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1B2233'}};
+      c.border={bottom:{style:'thin',color:{argb:'FFBFC5D2'}}}; });
+ 
+    const statusColor={Pending:'FFE08A00',Acc:'FF0E9D6C',Reject:'FFE13A4D','ปิดเคส':'FF7C869C'};
+    rows.forEach(c=>{
+      const dsc=daysSince(c.date);
+      const stTxt=stMap[c.status]||c.status;
+      const r=ws.addRow({
+        vin:c.vin||'', dealer:c.dealer||'', defect:c.defect||'',
+        claim:Number(c.claimAmount)||0, paid:Number(c.paidAmount)||0,
+        status:stTxt, ref:c.ref||'', date:c.date||'',
+        age:(dsc==null?'':dsc), note:c.note||''
+      });
+      r.alignment={vertical:'top',wrapText:true};
+      r.getCell('claim').numFmt='#,##0'; r.getCell('paid').numFmt='#,##0';
+      r.getCell('claim').alignment={vertical:'top',horizontal:'right'};
+      r.getCell('paid').alignment={vertical:'top',horizontal:'right'};
+      r.getCell('age').alignment={vertical:'top',horizontal:'center'};
+      const sc=r.getCell('status');
+      sc.alignment={vertical:'top',horizontal:'center'};
+      sc.font={bold:true,color:{argb:statusColor[stTxt]||'FF1B2233'}};
+      if(c.status==='closed') r.eachCell(cell=>{ if(!cell.font||!cell.font.color) cell.font={color:{argb:'FF98A0B2'}}; });
+ 
+      const photos=(c.photos||[]).slice(0,maxPhotos);
+      if(photos.length){
+        r.height=Math.max(20, PH*0.76);   // pt (≈ px*0.75)
+        photos.forEach((durl,idx)=>{
+          const m=/^data:image\/(png|jpe?g|webp);base64,([\s\S]+)$/i.exec(durl||'');
+          if(!m) return;
+          let ext=m[1].toLowerCase(); if(ext==='jpg')ext='jpeg';
+          const imgId=wb.addImage({base64:m[2], extension: ext==='webp'?'png':ext});
+          ws.addImage(imgId,{
+            tl:{col:photoStart+idx+0.08, row:(r.number-1)+0.08},
+            ext:{width:PH-6,height:PH-6},
+            editAs:'oneCell'
+          });
+        });
+      }
+    });
+ 
+    // ---------- Sheet 2: สรุป ----------
+    const s=computeStats();
+    const sum=wb.addWorksheet('สรุป');
+    sum.columns=[{width:26},{width:20}];
+    const title=sum.addRow(['สรุปรายงานเครม','']);
+    title.font={bold:true,size:14}; title.height=22;
+    sum.addRow(['วันที่ออกรายงาน', todayISO()]);
+    sum.addRow([]);
+    const put=(k,v,color)=>{ const rr=sum.addRow([k,v]); rr.getCell(1).font={bold:true}; if(color) rr.getCell(2).font={bold:true,color:{argb:color}}; return rr; };
+    put('ยอดเครมทั้งหมด (บาท)', s.totalClaim,'FFEF8F00').getCell(2).numFmt='#,##0';
+    put('จ่ายไปแล้ว (บาท)', s.totalPaid,'FF0E9D6C').getCell(2).numFmt='#,##0';
+    put('คงเหลือ (บาท)', Math.max(0,s.totalClaim-s.totalPaid)).getCell(2).numFmt='#,##0';
+    sum.addRow([]);
+    put('จำนวนเคสทั้งหมด', s.n);
+    put('Pending', s.p,'FFE08A00');
+    put('Acc (อนุมัติ)', s.a,'FF0E9D6C');
+    put('Reject', s.r,'FFE13A4D');
+    put('ปิดเคส', s.cl,'FF7C869C');
+ 
+    const buf=await wb.xlsx.writeBuffer();
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    downloadBlob(blob,`claim-report-${todayISO()}.xlsx`);
+    toast(`ดาวน์โหลด Excel แล้ว · ${rows.length} เคส พร้อมรูปแผล`,'ok');
+  }catch(e){
+    console.error(e);
+    toast('สร้างไฟล์ Excel ไม่สำเร็จ: '+(e.message||e),'err');
+  }
 }
 function doImport(){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
@@ -1076,7 +1468,7 @@ function downloadBlob(blob,name){
   const a=document.createElement('a'); a.href=url; a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-
+ 
 /* ============ TOAST ============ */
 function toast(msg,type){
   const el=document.createElement('div');
@@ -1085,7 +1477,7 @@ function toast(msg,type){
   document.getElementById('toastWrap').appendChild(el);
   setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),320); },2800);
 }
-
+ 
 /* ============ KEYBOARD ============ */
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ closeForm(); closeLightbox(); }
@@ -1096,12 +1488,14 @@ document.addEventListener('keydown',e=>{
 });
 document.getElementById('formOverlay').addEventListener('click',e=>{ if(e.target.id==='formOverlay') closeForm(); });
 document.getElementById('lightbox').addEventListener('click',e=>{ if(e.target.id==='lightbox') closeLightbox(); });
-
+ 
 /* ============ INIT ============ */
-load(); render();          // instant render from local cache
+load(); switchTab('list'); render();   // default to list view; instant render from local cache
 initCloud();               // set up Supabase client
 if(sb){ syncFromCloud(false); }   // then pull latest from cloud
 else { setCloudStatus('off'); }
 </script>
 </body>
 </html>
+ 
+Unable to open file.
